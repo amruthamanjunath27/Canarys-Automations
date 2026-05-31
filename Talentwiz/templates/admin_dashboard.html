@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Dashboard — Agent2hire</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/3d-theme.css') }}" />
+  <style>
+    :root {
+      --bg: transparent;
+      --surface: #ffffff;
+      --panel: #0f172a;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e5e7eb;
+      --line-2: #f1f5f9;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --success: #059669;
+      --success-soft: #d1fae5;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--panel); color: #e2e8f0;
+      padding: 14px 28px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid #1e293b;
+    }
+    .topbar-brand { display: flex; align-items: center; gap: 10px; }
+    .topbar-brand .mark {
+      width: 120px; height: 120px; border-radius: 18px; background: #fff;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+      padding: 8px;
+    }
+    .topbar-brand .mark img { width: 100%; height: 100%; object-fit: contain; }
+    .topbar-brand .name { font-weight: 700; font-size: 1.05rem; }
+    .topbar-brand .chip {
+      margin-left: 10px; padding: 2px 8px; border-radius: 6px;
+      background: #1e293b; color: #cbd5e1;
+      font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .topbar-right { display: flex; align-items: center; gap: 14px; font-size: 0.88rem; }
+    .topbar-right .who { color: #94a3b8; }
+    .topbar-right .who strong { color: #f1f5f9; font-weight: 600; }
+    .topbar-right .logout-btn {
+      background: transparent; border: 1px solid #334155; color: #e2e8f0;
+      border-radius: 8px; padding: 6px 12px; font-weight: 500; font-size: 0.85rem;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      transition: background .15s ease, border-color .15s ease;
+    }
+    .topbar-right .logout-btn:hover { background: #1e293b; border-color: #475569; }
+
+    /* Page shell */
+    .page { max-width: 1200px; margin: 0 auto; padding: 32px 28px 60px; }
+
+    .page-header { margin-bottom: 24px; }
+    .page-header h1 {
+      font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em;
+      margin: 0 0 4px;
+    }
+    .page-header p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+    /* Alerts */
+    .alert {
+      border-radius: 10px; font-size: 0.88rem;
+      padding: 0.7rem 0.9rem; border: 1px solid transparent; margin-bottom: 16px;
+    }
+    .alert-success { background: var(--success-soft); color: #065f46; border-color: #a7f3d0; }
+    .alert-danger  { background: var(--danger-soft); color: #991b1b; border-color: #fecaca; }
+    .alert-warning { background: var(--amber-soft); color: var(--amber); border-color: #fde68a; }
+    .alert-info    { background: var(--accent-soft); color: #3730a3; border-color: #c7d2fe; }
+
+    /* Session chip row */
+    .session-row {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px;
+    }
+    .session-chip {
+      background: #fff; border: 1px solid var(--line);
+      padding: 6px 12px; border-radius: 999px;
+      font-size: 0.8rem; color: var(--ink-2);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .session-chip .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,0.15);
+    }
+
+    /* KPI cards */
+    .kpi-grid {
+      display: grid; gap: 14px; margin-bottom: 28px;
+      grid-template-columns: repeat(4, 1fr);
+    }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px 18px 16px;
+    }
+    .kpi-label {
+      font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em;
+      color: var(--muted); text-transform: uppercase;
+    }
+    .kpi-value {
+      font-size: 1.85rem; font-weight: 700; letter-spacing: -0.02em;
+      color: var(--ink); margin-top: 4px; line-height: 1.1;
+    }
+    .kpi-foot { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+    .kpi-accent-success .kpi-value { color: var(--success); }
+    .kpi-accent-danger  .kpi-value { color: var(--danger); }
+
+    /* Section card */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px; border-bottom: 1px solid var(--line-2);
+    }
+    .section-head h3 {
+      margin: 0; font-size: 1rem; font-weight: 600; color: var(--ink);
+    }
+    .section-head .count {
+      color: var(--muted); font-size: 0.8rem; margin-left: 8px; font-weight: 500;
+    }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table.data {
+      width: 100%; border-collapse: collapse; font-size: 0.88rem;
+    }
+    table.data thead th {
+      text-align: left; background: #fafbfd;
+      color: var(--muted); font-weight: 600;
+      font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase;
+      padding: 12px 16px; border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    table.data tbody td {
+      padding: 14px 16px; border-bottom: 1px solid var(--line-2);
+      color: var(--ink-2); vertical-align: middle; white-space: nowrap;
+    }
+    table.data tbody tr:hover { background: #fafbfd; }
+    table.data tbody tr:last-child td { border-bottom: none; }
+
+    .email-cell {
+      display: inline-flex; align-items: center; gap: 10px;
+      color: var(--ink); font-weight: 500;
+    }
+    .avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--accent-soft); color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+    }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+    }
+    .pill-success { background: var(--success-soft); color: var(--success); }
+    .pill-amber   { background: var(--amber-soft); color: var(--amber); }
+    .pill-danger  { background: var(--danger-soft); color: var(--danger); }
+
+    .metric { font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 500; }
+    .metric-muted { color: var(--muted); }
+
+    .time-cell { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .time-active { color: var(--success); font-weight: 500; }
+
+    /* Action buttons */
+    .btn-mini {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 5px 10px; border-radius: 7px;
+      font-size: 0.78rem; font-weight: 500;
+      border: 1px solid var(--line); background: #fff; color: var(--ink-2);
+      text-decoration: none; cursor: pointer;
+      transition: background .12s ease, border-color .12s ease, color .12s ease;
+    }
+    .btn-mini:hover { background: #f8fafc; border-color: #cbd5e1; color: var(--ink); }
+    .btn-mini.approve { color: var(--success); border-color: #a7f3d0; background: #ecfdf5; }
+    .btn-mini.approve:hover { background: #d1fae5; }
+    .btn-mini.revoke  { color: var(--amber); border-color: #fde68a; background: #fffbeb; }
+    .btn-mini.revoke:hover { background: #fef3c7; }
+    .btn-mini.delete  { color: var(--danger); border-color: #fecaca; background: #fff; }
+    .btn-mini.delete:hover { background: #fef2f2; }
+
+    .actions { display: inline-flex; gap: 6px; }
+
+    /* Empty state */
+    .empty {
+      padding: 60px 20px; text-align: center; color: var(--muted);
+    }
+    .empty i { font-size: 3rem; color: #cbd5e1; display: block; margin-bottom: 12px; }
+    .empty h4 { font-size: 1rem; font-weight: 600; color: var(--ink-2); margin: 0 0 4px; }
+
+    /* Modal polish (Bootstrap base is fine) */
+    .modal-content { border: 1px solid var(--line); border-radius: 12px; }
+    .modal-header, .modal-footer { border-color: var(--line-2); }
+  </style>
+</head>
+<body class="a2h-dim-bg">
+<div class="a2h-backdrop"></div>
+<div class="a2h-backdrop-grid"></div>
+<div class="a2h-page">
+
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="mark">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="Agent2hire">
+      </div>
+      <span class="name">Agent2hire</span>
+      <span class="chip">Admin</span>
+    </div>
+    <div class="topbar-right">
+      <span class="who">Signed in as <strong>{{ session['admin'] }}</strong></span>
+      <a href="{{ url_for('admin_logout') }}" class="logout-btn">
+        <i class="bi bi-box-arrow-right"></i> Sign out
+      </a>
+    </div>
+  </div>
+
+  <div class="page">
+
+    <!-- Header -->
+    <div class="page-header">
+      <h1>Dashboard</h1>
+      <p>Manage users, monitor activity, and review hiring throughput.</p>
+    </div>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' if category == 'success' else 'warning' }}" role="alert">
+            <i class="bi bi-{{ 'exclamation-triangle' if category == 'danger' else 'check-circle' if category == 'success' else 'info-circle' }} me-1"></i>{{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <!-- Session chips -->
+    {% if admin_sessions and session['admin'] in admin_sessions %}
+      <div class="session-row">
+        {% if admin_sessions[session['admin']].get('current_login') %}
+          <span class="session-chip">
+            <span class="dot"></span> Active session
+          </span>
+          <span class="session-chip">
+            <i class="bi bi-clock-history"></i>
+            Signed in {{ admin_sessions[session['admin']].current_login }}
+          </span>
+        {% endif %}
+        {% if admin_sessions[session['admin']].get('last_logout') and admin_sessions[session['admin']].last_logout != 'Never' %}
+          <span class="session-chip">
+            <i class="bi bi-arrow-left-right"></i>
+            Last sign-out {{ admin_sessions[session['admin']].last_logout }}
+          </span>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Total users</div>
+        <div class="kpi-value">{{ users|length }}</div>
+        <div class="kpi-foot">Registered accounts</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Approved</div>
+        <div class="kpi-value">{{ approved_count }}</div>
+        <div class="kpi-foot">{{ pending_count }} pending approval</div>
+      </div>
+      <div class="kpi kpi-accent-success">
+        <div class="kpi-label">Shortlisted</div>
+        <div class="kpi-value">{{ total_shortlisted }}</div>
+        <div class="kpi-foot">Across all users</div>
+      </div>
+      <div class="kpi kpi-accent-danger">
+        <div class="kpi-label">Not shortlisted</div>
+        <div class="kpi-value">{{ total_not_shortlisted }}</div>
+        <div class="kpi-foot">Across all users</div>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div class="section">
+      <div class="section-head">
+        <h3>
+          User management
+          <span class="count">· {{ users|length }} total</span>
+        </h3>
+      </div>
+
+      {% if users %}
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Status</th>
+              <th>JDs</th>
+              <th>Resumes</th>
+              <th>Shortlisted</th>
+              <th>Not shortlisted</th>
+              <th>Current login</th>
+              <th>Last logout</th>
+              <th style="text-align:right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for email, info in users.items() %}
+            <tr>
+              <td>
+                <span class="email-cell">
+                  <span class="avatar">{{ email[0] }}</span>
+                  {{ email }}
+                </span>
+              </td>
+              <td>
+                {% if info.approved %}
+                  <span class="pill pill-success"><i class="bi bi-check-circle-fill"></i> Approved</span>
+                {% else %}
+                  <span class="pill pill-amber"><i class="bi bi-clock-fill"></i> Pending</span>
+                {% endif %}
+              </td>
+              <td><span class="metric">{{ info.get('jd_count', 0) }}</span></td>
+              <td><span class="metric">{{ info.get('resume_count', 0) }}</span></td>
+              <td><span class="metric" style="color: var(--success);">{{ info.get('shortlist_count', 0) }}</span></td>
+              <td><span class="metric" style="color: var(--danger);">{{ info.get('not_shortlist_count', 0) }}</span></td>
+              <td>
+                {% if info.get('current_login') %}
+                  <span class="time-cell time-active">● {{ info.current_login }}</span>
+                {% else %}
+                  <span class="time-cell">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if info.get('last_logout') and info.last_logout != 'Never' %}
+                  <span class="time-cell">{{ info.last_logout }}</span>
+                {% else %}
+                  <span class="time-cell">Never</span>
+                {% endif %}
+              </td>
+              <td style="text-align:right">
+                <div class="actions">
+                  {% if not info.approved %}
+                    <a href="{{ url_for('admin_approve', user_email=email) }}"
+                       class="btn-mini approve"
+                       onclick="return confirm('Approve access for {{ email }}?')">
+                      <i class="bi bi-check"></i> Approve
+                    </a>
+                  {% else %}
+                    <a href="{{ url_for('admin_deny', user_email=email) }}"
+                       class="btn-mini revoke"
+                       onclick="return confirm('Revoke access for {{ email }}?')">
+                      <i class="bi bi-slash-circle"></i> Revoke
+                    </a>
+                  {% endif %}
+                  <button class="btn-mini delete"
+                          onclick="deleteUser('{{ email }}')"
+                          title="Delete user">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty">
+        <i class="bi bi-people"></i>
+        <h4>No users yet</h4>
+        <p>Users will appear here once they register.</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+
+  <!-- Delete User Modal -->
+  <div class="modal fade" id="deleteUserModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            <i class="bi bi-exclamation-triangle me-2" style="color: var(--amber);"></i>
+            Delete user
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">Permanently delete <strong id="deleteUserEmail"></strong>?</p>
+          <p class="small" style="color: var(--danger); margin: 0;">
+            <i class="bi bi-info-circle me-1"></i> This removes the account and all activity history. Cannot be undone.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <a href="#" id="confirmDeleteBtn" class="btn btn-danger">
+            <i class="bi bi-trash me-1"></i>Delete user
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    function deleteUser(email) {
+      document.getElementById('deleteUserEmail').textContent = email;
+      document.getElementById('confirmDeleteBtn').href = `/admin/delete/${encodeURIComponent(email)}`;
+      new bootstrap.Modal(document.getElementById('deleteUserModal')).show();
+    }
+
+    setTimeout(function () {
+      document.querySelectorAll('.alert').forEach(a => {
+        a.style.transition = 'opacity .4s ease';
+        a.style.opacity = '0';
+        setTimeout(() => a.remove(), 400);
+      });
+    }, 5000);
+  </script>
+</div>
+</body>
+</html>

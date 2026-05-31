@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign in — Agent2hire</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/3d-theme.css') }}">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--a2h-ink);
+      background: var(--a2h-bg);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .auth-shell {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    .brand-panel {
+      padding: 56px 64px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #e2e8f0;
+    }
+
+    .brand-header { display: flex; align-items: center; gap: 12px; }
+
+    .brand-mark {
+      width: 120px; height: 120px; border-radius: 24px;
+      background: linear-gradient(135deg, #fff 0%, #e2e8f0 100%);
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+      box-shadow: 0 8px 32px rgba(129, 140, 248, 0.35),
+                  inset 0 0 0 1px rgba(255,255,255,0.4);
+      animation: floatMark 6s ease-in-out infinite;
+    }
+    @keyframes floatMark {
+      0%, 100% { transform: translateY(0) rotateY(0deg); }
+      50%      { transform: translateY(-4px) rotateY(12deg); }
+    }
+    .brand-mark img { width: 96px; height: 96px; object-fit: contain; }
+
+    .brand-name {
+      font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em;
+      background: linear-gradient(90deg, #fff 0%, #c7d2fe 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+
+    .brand-hero { max-width: 540px; }
+    .brand-hero h1 {
+      font-size: 2.6rem; line-height: 1.15; font-weight: 700;
+      letter-spacing: -0.025em; margin-bottom: 18px;
+    }
+    .brand-hero p { color: #cbd5e1; font-size: 1.02rem; line-height: 1.65; margin-bottom: 34px; max-width: 480px; }
+
+    .feature-list { list-style: none; padding: 0; margin: 0; }
+    .feature-list li {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 10px 0; color: #e2e8f0; font-size: 0.95rem;
+    }
+    .feature-list i {
+      color: #a5b4fc; font-size: 1.1rem; margin-top: 2px;
+      filter: drop-shadow(0 0 6px rgba(129, 140, 248, 0.6));
+    }
+
+    .brand-footer { color: #64748b; font-size: 0.8rem; }
+
+    .form-panel {
+      display: flex; align-items: center; justify-content: center;
+      padding: 48px 32px; perspective: 1400px;
+    }
+    .form-card { width: 100%; max-width: 440px; padding: 38px 36px 30px; }
+
+    .form-eyebrow {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 11px; border-radius: 999px;
+      background: var(--a2h-accent-soft); color: var(--a2h-accent-h);
+      border: 1px solid rgba(129, 140, 248, 0.25);
+      font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.04em; text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .form-card h2 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 6px; color: #f8fafc; }
+    .form-card .subtitle { color: var(--a2h-muted); margin: 0 0 26px; font-size: 0.95rem; }
+
+    .form-label { font-weight: 500; color: #cbd5e1; font-size: 0.84rem; margin-bottom: 6px; }
+
+    .form-control {
+      border: 1px solid var(--a2h-line);
+      border-radius: 12px; padding: 0.8rem 0.95rem; font-size: 0.95rem;
+      color: #f1f5f9; background: rgba(15, 23, 42, 0.55);
+      transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .form-control::placeholder { color: #64748b; }
+    .form-control:focus {
+      border-color: var(--a2h-accent);
+      background: rgba(15, 23, 42, 0.75);
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.22), 0 0 20px rgba(129, 140, 248, 0.18);
+      outline: none;
+    }
+
+    .password-wrap { position: relative; }
+    .password-wrap .form-control { padding-right: 2.75rem; }
+    .password-toggle {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      background: transparent; border: none; color: var(--a2h-muted);
+      padding: 6px 8px; border-radius: 6px; cursor: pointer;
+    }
+    .password-toggle:hover { color: #f1f5f9; background: rgba(148, 163, 184, 0.1); }
+
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      color: var(--a2h-muted); font-size: 0.78rem; margin: 22px 0;
+      text-transform: uppercase; letter-spacing: 0.08em;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--a2h-line), transparent);
+    }
+
+    .secondary-links { display: flex; justify-content: space-between; font-size: 0.88rem; }
+    .secondary-links a { color: #cbd5e1; text-decoration: none; font-weight: 500; transition: color .15s ease; }
+    .secondary-links a:hover { color: var(--a2h-accent-h); }
+    .secondary-links .muted { color: var(--a2h-muted); font-weight: 500; }
+
+    .form-footer { margin-top: 28px; font-size: 0.75rem; color: var(--a2h-muted); text-align: center; }
+
+    .alert { border-radius: 10px; font-size: 0.88rem; padding: 0.7rem 0.9rem; border: 1px solid transparent; backdrop-filter: blur(10px); }
+    .alert-danger { background: rgba(153, 27, 27, 0.25); color: #fecaca; border-color: rgba(248, 113, 113, 0.4); }
+    .alert-info   { background: rgba(30, 64, 175, 0.25); color: #bfdbfe; border-color: rgba(96, 165, 250, 0.4); }
+
+    @media (max-width: 960px) {
+      .auth-shell { grid-template-columns: 1fr; }
+      .brand-panel { padding: 40px 28px 20px; }
+      .brand-hero h1 { font-size: 1.9rem; }
+      .feature-list { display: none; }
+      .form-panel { padding: 24px; }
+      .form-card { padding: 30px 26px 24px; }
+    }
+    @media (max-height: 740px) and (min-width: 961px) {
+      .brand-panel { padding: 36px 48px; }
+      .brand-hero h1 { font-size: 2.1rem; margin-bottom: 12px; }
+      .brand-hero p { margin-bottom: 20px; }
+      .feature-list li { padding: 6px 0; }
+      .form-panel { padding: 24px; }
+      .form-card { padding: 28px 30px 22px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas class="a2h-canvas" data-a2h-scene="auth"></canvas>
+  <div class="a2h-scene-tint"></div>
+
+  <div class="auth-shell a2h-page">
+    <aside class="brand-panel">
+      <div class="brand-header a2h-fade d1">
+        <div class="brand-mark">
+          <img src="{{ url_for('static', filename='logo.png') }}" alt="Agent2hire">
+        </div>
+        <span class="brand-name">Agent2hire</span>
+      </div>
+
+      <div class="brand-hero a2h-fade d2">
+        <h1 class="a2h-grad-text">Hire smarter with AI-driven resume intelligence.</h1>
+        <p>Agent2hire evaluates every resume against your job description in seconds — with explainable scoring your recruiters can trust.</p>
+
+        <ul class="feature-list">
+          <li><i class="bi bi-check-circle-fill"></i><span>Deterministic, reproducible match scores</span></li>
+          <li><i class="bi bi-check-circle-fill"></i><span>Structured evaluation across skills, experience &amp; stability</span></li>
+          <li><i class="bi bi-check-circle-fill"></i><span>Enterprise-grade storage on Microsoft Azure</span></li>
+        </ul>
+      </div>
+
+      <div class="brand-footer a2h-fade d4">
+        &copy; 2026 eCanarys. All rights reserved.
+      </div>
+    </aside>
+
+    <main class="form-panel">
+      <div class="form-card a2h-glass a2h-tilt a2h-fade d3" id="tiltCard">
+        <span class="form-eyebrow"><i class="bi bi-person-badge"></i> User Portal</span>
+        <h2>Welcome back</h2>
+        <p class="subtitle">Sign in to continue to your Agent2hire workspace.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'danger' else 'info' }} mb-3" role="alert">
+                <i class="bi bi-{{ 'exclamation-triangle' if category == 'danger' else 'info-circle' }} me-1"></i> {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="POST" id="loginForm" novalidate>
+          <div class="mb-3">
+            <label for="email" class="form-label">Work email</label>
+            <input type="email" name="email" id="email" class="form-control"
+                   placeholder="you@company.com" autocomplete="email" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="password" class="form-label">Password</label>
+            <div class="password-wrap">
+              <input type="password" name="password" id="password" class="form-control"
+                     placeholder="Enter your password" autocomplete="current-password" required>
+              <button class="password-toggle" type="button" id="togglePassword" aria-label="Show password">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="a2h-btn w-100" id="loginBtn">
+            <i class="bi bi-box-arrow-in-right"></i> Sign in
+          </button>
+        </form>
+
+        <div class="divider">or</div>
+
+        <div class="secondary-links">
+          <a href="{{ url_for('register') }}">
+            <i class="bi bi-person-plus me-1"></i> Create account
+          </a>
+          <a href="{{ url_for('admin_login') }}" class="muted">
+            <i class="bi bi-shield-lock me-1"></i> Admin sign in
+          </a>
+        </div>
+
+        <div class="form-footer">
+          <i class="bi bi-shield-check me-1"></i> Secured by HourlyRecruit &middot; TLS encrypted
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/3d-background.js') }}" defer></script>
+  <script>
+    document.getElementById('togglePassword').addEventListener('click', function () {
+      const pw = document.getElementById('password');
+      const icon = this.querySelector('i');
+      const hidden = pw.type === 'password';
+      pw.type = hidden ? 'text' : 'password';
+      icon.className = hidden ? 'bi bi-eye-slash' : 'bi bi-eye';
+      this.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', function () {
+      const btn = document.getElementById('loginBtn');
+      btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Signing in…';
+      btn.disabled = true;
+    });
+  </script>
+</body>
+</html>

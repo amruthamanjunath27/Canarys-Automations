@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}Job Descriptions - AI-Powered ATS{% endblock %}
+{% block page_title %}Job Descriptions{% endblock %}
+
+{% block extra_css %}
+<style>
+.jd-card {
+    border: none;
+    border-radius: 14px;
+    transition: transform .15s ease, box-shadow .15s ease;
+    background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
+}
+.jd-card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,.08); }
+.jd-title { font-weight: 600; color: #1e3a8a; }
+.jd-pill { background:#eef2ff; color:#4338ca; border-radius:20px; padding:3px 10px; font-size:.75rem; font-weight:600; }
+.gradient-header { background: linear-gradient(90deg,#4f46e5,#06b6d4); color:#fff; border-radius: 14px 14px 0 0; }
+.btn-pill { border-radius: 30px; padding: 8px 18px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-12">
+    <div class="card shadow-sm border-0" style="border-radius:14px;">
+      <div class="card-header gradient-header d-flex justify-content-between align-items-center">
+        <h4 class="mb-0"><i class="fas fa-briefcase me-2"></i>Job Descriptions</h4>
+        <div>
+          <button class="btn btn-light btn-pill me-2" onclick="ingestEmails(false)">
+            <i class="fas fa-envelope-open-text me-1"></i>Ingest Emails
+          </button>
+          <button class="btn btn-outline-light btn-pill me-2" onclick="ingestEmails(true)" title="Scan ALL mails (including already read)">
+            <i class="fas fa-redo me-1"></i>Scan All
+          </button>
+          <button class="btn btn-light btn-pill" data-bs-toggle="modal" data-bs-target="#jdModal">
+            <i class="fas fa-plus me-1"></i>New JD
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="jdLoading" class="text-center py-4">
+          <div class="spinner-border text-primary"></div>
+        </div>
+        <div id="jdEmpty" class="text-center py-5" style="display:none;">
+          <i class="fas fa-briefcase fa-3x text-muted mb-3"></i>
+          <h5 class="text-muted">No Job Descriptions yet</h5>
+          <p class="text-muted">Create one to start auto-tagging candidates.</p>
+        </div>
+        <div class="row" id="jdList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- New JD Modal -->
+<div class="modal fade" id="jdModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content" style="border-radius:14px;">
+      <input type="hidden" id="editingJdId" value="">
+      <div class="modal-header gradient-header">
+        <h5 class="modal-title" id="jdModalTitle"><i class="fas fa-plus me-2"></i>Create Job Description</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label fw-bold">Job Title</label>
+          <input type="text" class="form-control" id="jobTitle" placeholder="e.g. Senior Python Developer">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold">Required Skills (comma separated)</label>
+          <input type="text" class="form-control" id="reqSkills" placeholder="Python, Django, AWS">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold">Minimum Experience (years)</label>
+          <input type="number" class="form-control" id="minExp" value="0" min="0">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-bold">Job Description</label>
+          <textarea class="form-control" id="jdText" rows="8" placeholder="Paste the full JD here..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-pill" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary btn-pill" onclick="saveJD()"><i class="fas fa-save me-1"></i>Save JD</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var JD_CACHE = {};
+$(document).ready(loadJDs);
+
+function loadJDs() {
+  $('#jdLoading').show(); $('#jdEmpty').hide(); $('#jdList').empty();
+  JD_CACHE = {};
+  $.get('/api/jds').done(function(r){
+    $('#jdLoading').hide();
+    if (!r.success || !r.jds.length) { $('#jdEmpty').show(); return; }
+    r.jds.forEach(function(jd){
+      JD_CACHE[jd.jd_id] = jd;
+      var skills = (jd.required_skills||'').split(',').filter(Boolean).slice(0,6)
+        .map(function(s){return '<span class="jd-pill me-1 mb-1">'+s.trim()+'</span>';}).join('');
+      $('#jdList').append(
+        '<div class="col-md-6 col-lg-4 mb-4">'+
+          '<div class="card jd-card shadow-sm h-100">'+
+            '<div class="card-body">'+
+              '<h5 class="jd-title">'+jd.job_title+'</h5>'+
+              '<p class="text-muted small mb-2"><i class="fas fa-calendar me-1"></i>'+(jd.created_at||'')+'</p>'+
+              '<p class="text-muted small">Min Exp: <strong>'+jd.min_experience+' yrs</strong></p>'+
+              '<div class="mb-2">'+(skills||'<span class="text-muted small">No skills set</span>')+'</div>'+
+              '<p class="small text-secondary" style="max-height:60px;overflow:hidden;">'+
+                (jd.jd_text||'').substring(0,160)+'...</p>'+
+              '<div class="d-flex gap-2 mt-3">'+
+                '<a href="/jds/'+jd.jd_id+'" class="btn btn-sm btn-primary btn-pill flex-grow-1"><i class="fas fa-users me-1"></i>View</a>'+
+                '<button class="btn btn-sm btn-outline-warning btn-pill" onclick="openEditJD('+jd.jd_id+')"><i class="fas fa-edit"></i></button>'+
+                '<button class="btn btn-sm btn-outline-danger btn-pill" onclick="deleteJD('+jd.jd_id+')"><i class="fas fa-trash"></i></button>'+
+              '</div>'+
+            '</div>'+
+          '</div>'+
+        '</div>'
+      );
+    });
+  });
+}
+
+function resetJDForm() {
+  $('#editingJdId').val('');
+  $('#jobTitle,#jdText,#reqSkills').val('');
+  $('#minExp').val(0);
+  $('#jdModalTitle').html('<i class="fas fa-plus me-2"></i>Create Job Description');
+}
+
+function openEditJD(id) {
+  var jd = JD_CACHE[id];
+  if (!jd) { alert('JD not found'); return; }
+  $('#editingJdId').val(jd.jd_id);
+  $('#jobTitle').val(jd.job_title || '');
+  $('#jdText').val(jd.jd_text || '');
+  $('#reqSkills').val(jd.required_skills || '');
+  $('#minExp').val(jd.min_experience || 0);
+  $('#jdModalTitle').html('<i class="fas fa-edit me-2"></i>Edit Job Description');
+  bootstrap.Modal.getOrCreateInstance(document.getElementById('jdModal')).show();
+}
+
+// Reset form when "+ New JD" is clicked
+$(document).on('click', '[data-bs-target="#jdModal"]', resetJDForm);
+
+function saveJD() {
+  var id = $('#editingJdId').val();
+  var data = {
+    job_title: $('#jobTitle').val().trim(),
+    jd_text: $('#jdText').val().trim(),
+    required_skills: $('#reqSkills').val().trim(),
+    min_experience: parseInt($('#minExp').val())||0
+  };
+  if (!data.job_title || !data.jd_text) { alert('Title and JD text required'); return; }
+
+  var url = id ? ('/api/jds/' + id) : '/api/jds';
+  var method = id ? 'PUT' : 'POST';
+
+  $.ajax({url:url, method:method, contentType:'application/json', data: JSON.stringify(data)})
+    .done(function(r){
+      if (r.success) {
+        bootstrap.Modal.getInstance(document.getElementById('jdModal')).hide();
+        resetJDForm();
+        loadJDs();
+      } else alert(r.message);
+    });
+}
+
+function deleteJD(id) {
+  if (!confirm('Delete this JD and all its candidate mappings?')) return;
+  $.ajax({url:'/api/jds/'+id, method:'DELETE'}).done(loadJDs);
+}
+
+function ingestEmails(scanAll) {
+  var btn = event.target.closest('button');
+  var orig = btn.innerHTML;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Checking...';
+  btn.disabled = true;
+  $.ajax({
+    url: '/api/ingest_emails',
+    method: 'POST',
+    contentType: 'application/json',
+    data: JSON.stringify({scan_all: !!scanAll})
+  }).done(function(r){
+    btn.innerHTML = orig; btn.disabled = false;
+    if (r.success) {
+      var d = r.diagnostics || {};
+      var msg = 'Processed ' + r.processed + ' resume(s).\n\n' +
+        '📡 Server: ' + (d.host || '?') + '\n' +
+        '🔌 Connected: ' + (d.connected ? '✅' : '❌') + '\n' +
+        '🔑 Logged in: ' + (d.logged_in ? '✅' : '❌') + '\n' +
+        '📥 Mailbox: ' + (d.mailbox || '?') + '\n' +
+        '✉️  Messages scanned: ' + (d.total_msgs || 0) + '\n' +
+        '📎 Messages with resume attachments: ' + (d.matched_msgs || 0) + '\n' +
+        '📄 Attachments found: ' + (d.attachments_found || 0) + '\n' +
+        '🚫 Skipped (wrong extension): ' + (d.attachments_skipped_ext || 0) +
+        (d.error ? '\n\n❗ ' + d.error : '');
+      alert(msg);
+      if (r.processed > 0) loadJDs();
+    } else {
+      alert('Error: ' + r.message);
+    }
+  }).fail(function(){
+    btn.innerHTML = orig; btn.disabled = false;
+    alert('Email ingestion request failed');
+  });
+}
+</script>
+{% endblock %}

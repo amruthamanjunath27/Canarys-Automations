@@ -1,0 +1,531 @@
+{% extends "base.html" %}
+
+{% block title %}All Candidates - AI-Powered ATS{% endblock %}
+{% block page_title %}Candidates{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-users me-2"></i>All Candidates
+                </h4>
+                <span class="badge bg-light text-dark" id="candidateCount">Loading...</span>
+            </div>
+            <div class="card-body">
+                <!-- Search Filters -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <input type="text" class="form-control" id="searchName" placeholder="Search by name...">
+                    </div>
+                    <div class="col-md-3">
+                        <input type="text" class="form-control" id="searchSkills" placeholder="Search by skills...">
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="searchStatus">
+                            <option value="">All Status</option>
+                            <option value="Applied">Applied</option>
+                            <option value="Screening">Screening</option>
+                            <option value="Interview Scheduled">Interview Scheduled</option>
+                            <option value="Interview Completed">Interview Completed</option>
+                            <option value="Selected">Selected</option>
+                            <option value="Rejected">Rejected</option>
+                            <option value="On Hold">On Hold</option>
+                            <option value="L1">L1</option>
+                            <option value="L2">L2</option>
+                            <option value="L3">L3</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <select class="form-select" id="searchExperience">
+                            <option value="">All Experience</option>
+                            <option value="0-2">0-2 years</option>
+                            <option value="3-5">3-5 years</option>
+                            <option value="6-10">6-10 years</option>
+                            <option value="10+">10+ years</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button class="btn btn-outline-secondary" onclick="clearFilters()">
+                            <i class="fas fa-times me-1"></i>Clear
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Loading State -->
+                <div id="loadingState" class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-3 text-muted">Loading candidates...</p>
+                </div>
+                
+                <!-- No Candidates State -->
+                <div id="noCandidatesState" class="text-center py-5" style="display: none;">
+                    <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No candidates found</h5>
+                    <p class="text-muted">Start by uploading some resumes</p>
+                    <a href="{{ url_for('upload_page') }}" class="btn btn-primary">
+                        <i class="fas fa-upload me-2"></i>Upload Resume
+                    </a>
+                </div>
+                
+                <!-- Candidates List -->
+                <div id="candidatesList" style="display: none;">
+                    <div class="row" id="candidatesContainer">
+                        <!-- Candidates will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Candidate Details Modal -->
+<div class="modal fade" id="candidateModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-user me-2"></i>Candidate Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="candidateModalBody">
+                <!-- Candidate details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let allCandidates = [];
+
+$(document).ready(function() {
+    loadCandidates();
+    
+    // Add search event listeners
+    $('#searchName, #searchSkills').on('input', filterCandidates);
+    $('#searchStatus, #searchExperience').on('change', filterCandidates);
+});
+
+function loadCandidates() {
+    $('#loadingState').show();
+    $('#noCandidatesState, #candidatesList').hide();
+    
+    $.get('/api/candidates')
+        .done(function(response) {
+            $('#loadingState').hide();
+            
+            if (response.success && response.candidates.length > 0) {
+                allCandidates = response.candidates;
+                displayCandidates(response.candidates);
+                $('#candidateCount').text(response.candidates.length + ' candidates');
+                $('#candidatesList').show();
+            } else {
+                allCandidates = [];
+                $('#noCandidatesState').show();
+                $('#candidateCount').text('0 candidates');
+            }
+        })
+        .fail(function() {
+            $('#loadingState').hide();
+            $('#noCandidatesState').show();
+            $('#candidateCount').text('Error loading');
+        });
+}
+
+function displayCandidates(candidates) {
+    const container = $('#candidatesContainer');
+    container.empty();
+    
+    if (candidates.length === 0) {
+        container.html(`
+            <div class="col-12 text-center py-4">
+                <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No candidates match your search</h5>
+                <p class="text-muted">Try adjusting your filters</p>
+            </div>
+        `);
+        return;
+    }
+    
+    candidates.forEach(candidate => {
+        const candidateCard = `
+            <div class="col-lg-6 col-xl-4 mb-4">
+                <div class="card h-100 shadow-sm hover-card" data-email="${candidate.email}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h5 class="card-title text-primary mb-0">${candidate.name}</h5>
+                            <span class="badge bg-primary">${candidate.experience} yrs</span>
+                        </div>
+                        
+                        <h6 class="card-subtitle mb-2 text-muted">${candidate.job_role}</h6>
+                        
+                        <div class="mb-3">
+                            <small class="text-muted">
+                                <i class="fas fa-envelope me-1"></i>${candidate.email}
+                            </small><br>
+                            <small class="text-muted">
+                                <i class="fas fa-phone me-1"></i>${candidate.phone}
+                            </small>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <small class="text-muted d-block mb-1">Skills:</small>
+                            <div class="skills-container">
+                                ${candidate.skills.split(',').slice(0, 3).map(skill => 
+                                    `<span class="badge bg-light text-dark me-1">${skill.trim()}</span>`
+                                ).join('')}
+                                ${candidate.skills.split(',').length > 3 ? 
+                                    `<span class="badge bg-secondary">+${candidate.skills.split(',').length - 3}</span>` : ''}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-2">
+                            <small class="text-muted d-block">Experience:</small>
+                            <span class="experience-display" id="experience-${candidate.email}">${candidate.experience} yrs</span>
+                            <input type="number" class="form-control form-control-sm experience-edit" id="experience-edit-${candidate.email}" value="${candidate.experience}" min="0" max="50" style="display: none;">
+                        </div>
+                        
+                        <div class="mb-2">
+                            <small class="text-muted d-block">Company:</small>
+                            <span class="company-display" id="company-${candidate.email}">${candidate.company}</span>
+                            <input type="text" class="form-control form-control-sm company-edit" id="company-edit-${candidate.email}" value="${candidate.company}" style="display: none;">
+                        </div>
+                        
+                        ${candidate.tagged_jd ? `
+                        <div class="mb-2 p-2" style="background:linear-gradient(90deg,#eef2ff,#ecfeff);border-radius:8px;">
+                            <small class="text-muted d-block mb-1"><i class="fas fa-briefcase me-1"></i>Tagged JD:</small>
+                            <a href="/jds/${candidate.tagged_jd_id}" class="fw-bold text-decoration-none text-primary">${candidate.tagged_jd}</a>
+                            <div class="mt-1">
+                                <span class="badge ${candidate.match_score>=70?'bg-success':(candidate.match_score>=40?'bg-warning text-dark':'bg-danger')}">
+                                    <i class="fas fa-bullseye me-1"></i>${candidate.match_score}/100
+                                </span>
+                                ${candidate.experience_match==='Yes'?'<span class="badge bg-success ms-1">Exp ✓</span>':'<span class="badge bg-secondary ms-1">Exp ✗</span>'}
+                            </div>
+                            <div class="mt-1">
+                                ${(candidate.matched_skills||[]).slice(0,4).map(s=>`<span class="badge bg-light text-dark border me-1">${s}</span>`).join('')}
+                            </div>
+                        </div>
+                        ` : `
+                        <div class="mb-2">
+                            <button class="btn btn-sm btn-outline-info w-100" onclick="retagCandidate('${candidate.email}', this)">
+                                <i class="fas fa-magic me-1"></i>Auto-Tag to JD
+                            </button>
+                        </div>
+                        `}
+                        <div class="mb-3">
+                            <small class="text-muted d-block">Status:</small>
+                            <span class="status-display" id="status-${candidate.email}">
+                                <span class="badge bg-info">${candidate.status}</span>
+                            </span>
+                            <select class="form-select form-select-sm status-edit" id="status-edit-${candidate.email}" style="display: none;">
+                                <option value="Applied" ${candidate.status === 'Applied' ? 'selected' : ''}>Applied</option>
+                                <option value="Screening" ${candidate.status === 'Screening' ? 'selected' : ''}>Screening</option>
+                                <option value="Interview Scheduled" ${candidate.status === 'Interview Scheduled' ? 'selected' : ''}>Interview Scheduled</option>
+                                <option value="Interview Completed" ${candidate.status === 'Interview Completed' ? 'selected' : ''}>Interview Completed</option>
+                                <option value="Selected" ${candidate.status === 'Selected' ? 'selected' : ''}>Selected</option>
+                                <option value="Rejected" ${candidate.status === 'Rejected' ? 'selected' : ''}>Rejected</option>
+                                <option value="On Hold" ${candidate.status === 'On Hold' ? 'selected' : ''}>On Hold</option>
+                                <option value="L1" ${candidate.status === 'L1' ? 'selected' : ''}>L1</option>
+                                <option value="L2" ${candidate.status === 'L2' ? 'selected' : ''}>L2</option>
+                                <option value="L3" ${candidate.status === 'L3' ? 'selected' : ''}>L3</option>
+                            </select>
+                        </div>
+                        
+                        <div class="d-flex gap-1 flex-wrap">
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewCandidate('${candidate.email}')">
+                                <i class="fas fa-eye me-1"></i>View
+                            </button>
+                            <button class="btn btn-sm btn-outline-warning edit-btn" onclick="toggleEdit(this)">
+                                <i class="fas fa-edit me-1"></i>Edit
+                            </button>
+                            <button class="btn btn-sm btn-success save-btn" onclick="saveCandidate(this)" style="display: none;">
+                                <i class="fas fa-save me-1"></i>Save
+                            </button>
+                            <button class="btn btn-sm btn-secondary cancel-btn" onclick="cancelEdit(this)" style="display: none;">
+                                <i class="fas fa-times me-1"></i>Cancel
+                            </button>
+                            <a href="/download_resume/${candidate.filename}" class="btn btn-sm btn-outline-success">
+                                <i class="fas fa-download me-1"></i>Resume
+                            </a>
+                        </div>
+                        
+                        <div class="mt-3 pt-2 border-top">
+                            <small class="text-muted">
+                                <i class="fas fa-user me-1"></i>Uploaded by: ${candidate.uploaded_by}
+                            </small><br>
+                            <small class="text-muted">
+                                <i class="fas fa-calendar me-1"></i>${new Date(candidate.uploaded_at).toLocaleDateString()}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        container.append(candidateCard);
+    });
+}
+
+function toggleEdit(button) {
+    const card = $(button).closest('.card');
+    const email = card.data('email');
+    
+    // Hide display elements
+    card.find('.experience-display').hide();
+    card.find('.company-display').hide();
+    card.find('.status-display').hide();
+    
+    // Show edit elements
+    card.find('.experience-edit').show();
+    card.find('.company-edit').show();
+    card.find('.status-edit').show();
+    
+    // Hide edit button, show save/cancel buttons
+    card.find('.edit-btn').hide();
+    card.find('.save-btn').show();
+    card.find('.cancel-btn').show();
+}
+
+function cancelEdit(button) {
+    const card = $(button).closest('.card');
+    const email = card.data('email');
+    
+    // Show display elements
+    card.find('.experience-display').show();
+    card.find('.company-display').show();
+    card.find('.status-display').show();
+    
+    // Hide edit elements
+    card.find('.experience-edit').hide();
+    card.find('.company-edit').hide();
+    card.find('.status-edit').hide();
+    
+    // Show edit button, hide save/cancel buttons
+    card.find('.edit-btn').show();
+    card.find('.save-btn').hide();
+    card.find('.cancel-btn').hide();
+    
+    // Reset values to original
+    const originalExperience = card.find('.experience-display').text().replace(' yrs', '');
+    const originalCompany = card.find('.company-display').text();
+    const originalStatus = card.find('.status-display .badge').text();
+    card.find('.experience-edit').val(originalExperience);
+    card.find('.company-edit').val(originalCompany);
+    card.find('.status-edit').val(originalStatus);
+}
+
+function saveCandidate(button) {
+    const card = $(button).closest('.card');
+    const email = card.data('email');
+    const experience = parseInt(card.find('.experience-edit').val());
+    const company = card.find('.company-edit').val().trim();
+    const status = card.find('.status-edit').val();
+    
+    if (!company) {
+        alert('Company name cannot be empty');
+        return;
+    }
+    
+    if (isNaN(experience) || experience < 0) {
+        alert('Please enter a valid experience value');
+        return;
+    }
+    
+    // Show loading state
+    $(button).prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>Saving...');
+    
+    $.ajax({
+        url: '/api/update_candidate',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            email: email,
+            experience: experience,
+            company: company,
+            status: status
+        }),
+        success: function(response) {
+            if (response.success) {
+                // Update display values
+                card.find('.experience-display').text(experience + ' yrs');
+                card.find('.company-display').text(company);
+                card.find('.status-display').html(`<span class="badge bg-info">${status}</span>`);
+                
+                // Update the experience badge in header
+                card.find('.badge.bg-primary').text(experience + ' yrs');
+                
+                // Update the candidate in allCandidates array
+                const candidateIndex = allCandidates.findIndex(c => c.email === email);
+                if (candidateIndex !== -1) {
+                    allCandidates[candidateIndex].experience = experience;
+                    allCandidates[candidateIndex].company = company;
+                    allCandidates[candidateIndex].status = status;
+                }
+                
+                // Reset to view mode
+                card.find('.experience-display').show();
+                card.find('.company-display').show();
+                card.find('.status-display').show();
+                card.find('.experience-edit').hide();
+                card.find('.company-edit').hide();
+                card.find('.status-edit').hide();
+                
+                // Reset buttons
+                card.find('.edit-btn').show();
+                card.find('.save-btn').hide();
+                card.find('.cancel-btn').hide();
+                
+                // Show success message
+                showAlert('Candidate updated successfully!', 'success');
+            } else {
+                showAlert('Error: ' + response.message, 'danger');
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('Update error:', error);
+            showAlert('Error updating candidate: ' + error, 'danger');
+        },
+        complete: function() {
+            // Reset button state
+            $(button).prop('disabled', false).html('<i class="fas fa-save me-1"></i>Save');
+        }
+    });
+}
+
+function showAlert(message, type) {
+    const alertHtml = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    // Remove existing alerts
+    $('.alert').remove();
+    
+    // Add new alert at the top of the page
+    $('.card-body').prepend(alertHtml);
+    
+    // Auto-dismiss after 3 seconds
+    setTimeout(() => {
+        $('.alert').fadeOut();
+    }, 3000);
+}
+
+function viewCandidate(email) {
+    const candidate = allCandidates.find(c => c.email === email);
+    if (candidate) {
+                    const modalBody = `
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-primary">Personal Information</h6>
+                                <p><strong>Name:</strong> ${candidate.name}</p>
+                                <p><strong>Email:</strong> ${candidate.email}</p>
+                                <p><strong>Phone:</strong> ${candidate.phone}</p>
+                                <p><strong>Job Role:</strong> ${candidate.job_role}</p>
+                                <p><strong>Experience:</strong> ${candidate.experience} years</p>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-primary">Application Information</h6>
+                                <p><strong>Company:</strong> ${candidate.company}</p>
+                                <p><strong>Status:</strong> <span class="badge bg-info">${candidate.status}</span></p>
+                                <p><strong>Uploaded by:</strong> ${candidate.uploaded_by}</p>
+                                <p><strong>Upload Date:</strong> ${new Date(candidate.uploaded_at).toLocaleString()}</p>
+                                <p><strong>Resume:</strong> <a href="${candidate.blob_url}" target="_blank">View Online</a></p>
+                            </div>
+                        </div>
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <h6 class="text-primary">Skills</h6>
+                                <div class="skills-container">
+                                    ${candidate.skills.split(',').map(skill => 
+                                        `<span class="badge bg-primary me-1 mb-1">${skill.trim()}</span>`
+                                    ).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+        $('#candidateModalBody').html(modalBody);
+        $('#candidateModal').modal('show');
+    }
+}
+
+function filterCandidates() {
+    const nameFilter = $('#searchName').val().toLowerCase();
+    const skillsFilter = $('#searchSkills').val().toLowerCase();
+    const statusFilter = $('#searchStatus').val();
+    const experienceFilter = $('#searchExperience').val();
+    
+    let filteredCandidates = allCandidates.filter(candidate => {
+        // Name filter
+        if (nameFilter && !candidate.name.toLowerCase().includes(nameFilter)) {
+            return false;
+        }
+        
+        // Skills filter
+        if (skillsFilter && !candidate.skills.toLowerCase().includes(skillsFilter)) {
+            return false;
+        }
+        
+        // Status filter
+        if (statusFilter && candidate.status !== statusFilter) {
+            return false;
+        }
+        
+        // Experience filter
+        if (experienceFilter) {
+            const exp = parseInt(candidate.experience);
+            switch (experienceFilter) {
+                case '0-2':
+                    if (exp > 2) return false;
+                    break;
+                case '3-5':
+                    if (exp < 3 || exp > 5) return false;
+                    break;
+                case '6-10':
+                    if (exp < 6 || exp > 10) return false;
+                    break;
+                case '10+':
+                    if (exp < 10) return false;
+                    break;
+            }
+        }
+        
+        return true;
+    });
+    
+    displayCandidates(filteredCandidates);
+    $('#candidateCount').text(filteredCandidates.length + ' candidates');
+}
+
+function retagCandidate(email, btn) {
+    var orig = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Tagging...';
+    btn.disabled = true;
+    $.ajax({url:'/api/retag_candidate', method:'POST', contentType:'application/json',
+            data: JSON.stringify({email: email})})
+      .done(function(r){
+        if (r.success && r.tag) { loadCandidates(); }
+        else { alert(r.message || 'No JDs available to tag against'); btn.innerHTML = orig; btn.disabled = false; }
+      })
+      .fail(function(){ btn.innerHTML = orig; btn.disabled = false; alert('Tagging failed'); });
+}
+
+function clearFilters() {
+    $('#searchName').val('');
+    $('#searchSkills').val('');
+    $('#searchStatus').val('');
+    $('#searchExperience').val('');
+    displayCandidates(allCandidates);
+    $('#candidateCount').text(allCandidates.length + ' candidates');
+}
+</script>
+{% endblock %}

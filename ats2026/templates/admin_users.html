@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}User Management - AI-Powered ATS{% endblock %}
+{% block page_title %}User Management{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-users-cog me-2"></i>User Management
+                </h4>
+            </div>
+            <div class="card-body">
+                <div id="loadingState" class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-3 text-muted">Loading pending users...</p>
+                </div>
+                
+                <div id="usersContainer" style="display: none;">
+                    <!-- Users will be loaded here -->
+                </div>
+                
+                <div id="noUsersState" class="text-center py-5" style="display: none;">
+                    <i class="fas fa-user-check fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No Pending Users</h5>
+                    <p class="text-muted">All users have been processed</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow mt-4">
+            <div class="card-header bg-secondary text-white">
+                <h4 class="card-title mb-0"><i class="fas fa-user-tag me-2"></i>All Users &amp; Roles</h4>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm align-middle">
+                    <thead><tr><th>Username</th><th>Email</th><th>Status</th><th>Role</th><th class="text-end">Action</th></tr></thead>
+                    <tbody id="allUsersBody"><tr><td colspan="5" class="text-muted text-center">Loading...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const API = {
+    pending: "{{ url_for('get_pending_users') }}",
+    all: "{{ url_for('api_all_users') }}",
+    approve: "{{ url_for('approve_user') }}",
+    reject: "{{ url_for('reject_user') }}",
+    setRole: "{{ url_for('api_set_user_role') }}"
+};
+
+$(document).ready(function() {
+    loadPendingUsers();
+    loadAllUsers();
+});
+
+function loadAllUsers(){
+    $.get(API.all).done(function(r){
+        const tbody = $('#allUsersBody').empty();
+        if(!r.success || !r.users.length){ tbody.append('<tr><td colspan="5" class="text-muted text-center">No users</td></tr>'); return; }
+        const roles = ['recruiter','hiring_manager','super_admin'];
+        const currentUser = "{{ session.get('user','') }}";
+        r.users.forEach(u => {
+            const opts = roles.map(rl => `<option value="${rl}" ${u.role===rl?'selected':''}>${rl}</option>`).join('');
+            const isSelf = u.username === currentUser;
+            let actionBtn = '';
+            if (isSelf) {
+                actionBtn = '<span class="text-muted small">—</span>';
+            } else if (u.status === 'approved') {
+                actionBtn = `<button class="btn btn-sm btn-outline-danger" onclick="denyUser('${u.id}','${(u.username||'').replace(/'/g,"\\'")}')"><i class="fas fa-ban me-1"></i>Deny</button>`;
+            } else {
+                actionBtn = `<button class="btn btn-sm btn-outline-success" onclick="approveExistingUser('${u.id}','${(u.username||'').replace(/'/g,"\\'")}')"><i class="fas fa-check me-1"></i>Approve</button>`;
+            }
+            tbody.append(`<tr>
+                <td>${u.username||''}</td>
+                <td>${u.email||''}</td>
+                <td><span class="badge bg-${u.status==='approved'?'success':u.status==='pending'?'warning':'secondary'}">${u.status||''}</span></td>
+                <td><select class="form-select form-select-sm" data-id="${u.id}" onchange="changeRole(this)" ${isSelf?'disabled':''}>${opts}</select></td>
+                <td class="text-end">${actionBtn}</td>
+            </tr>`);
+        });
+    });
+}
+
+function denyUser(userId, username){
+    if(!confirm(`Deny access for "${username}"? They will no longer be able to log in.`)) return;
+    $.post(API.reject, {user_id: userId})
+     .done(r => {
+        showAlert(r.success?'User denied':'Failed to deny user', r.success?'success':'danger');
+        if(r.success){ loadAllUsers(); loadPendingUsers(); }
+     })
+     .fail(() => showAlert('Failed to deny user','danger'));
+}
+
+function approveExistingUser(userId, username){
+    if(!confirm(`Approve access for "${username}"?`)) return;
+    $.post(API.approve, {user_id: userId})
+     .done(r => {
+        showAlert(r.success?'User approved':'Failed to approve user', r.success?'success':'danger');
+        if(r.success){ loadAllUsers(); loadPendingUsers(); }
+     })
+     .fail(() => showAlert('Failed to approve user','danger'));
+}
+
+function changeRole(sel){
+    $.post(API.setRole, {user_id: sel.dataset.id, role: sel.value})
+     .done(r => showAlert(r.success?'Role updated':'Failed to update', r.success?'success':'danger'));
+}
+
+function loadPendingUsers() {
+    $('#loadingState').show();
+    $('#usersContainer, #noUsersState').hide();
+    
+    $.get(API.pending)
+        .done(function(response) {
+            $('#loadingState').hide();
+            
+            if (response.success && response.users.length > 0) {
+                displayUsers(response.users);
+                $('#usersContainer').show();
+            } else {
+                $('#noUsersState').show();
+            }
+        })
+        .fail(function() {
+            $('#loadingState').hide();
+            showAlert('Error loading users', 'danger');
+        });
+}
+
+function displayUsers(users) {
+    const container = $('#usersContainer');
+    container.empty();
+    
+    users.forEach(user => {
+        const userCard = `
+            <div class="card mb-3" id="user-${user.RowKey}">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h5 class="card-title mb-1">${user.full_name}</h5>
+                            <p class="text-muted mb-1">
+                                <i class="fas fa-envelope me-2"></i>${user.email}
+                            </p>
+                            <p class="text-muted mb-1">
+                                <i class="fas fa-user me-2"></i>Username: ${user.username}
+                            </p>
+                            <small class="text-muted">
+                                <i class="fas fa-clock me-1"></i>
+                                Registered: ${new Date(user.created_at).toLocaleString()}
+                            </small>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <button class="btn btn-success me-2" onclick="approveUser('${user.RowKey}')">
+                                <i class="fas fa-check me-1"></i>Approve
+                            </button>
+                            <button class="btn btn-danger" onclick="rejectUser('${user.RowKey}')">
+                                <i class="fas fa-times me-1"></i>Reject
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        container.append(userCard);
+    });
+}
+
+function approveUser(userId) {
+    if (!confirm('Are you sure you want to approve this user?')) return;
+    
+    $.post(API.approve, {
+        user_id: userId
+    })
+    .done(function(response) {
+        if (response.success) {
+            $(`#user-${userId}`).fadeOut();
+            showAlert('User approved successfully', 'success');
+        } else {
+            showAlert('Error approving user', 'danger');
+        }
+    })
+    .fail(function() {
+        showAlert('Error approving user', 'danger');
+    });
+}
+
+function rejectUser(userId) {
+    if (!confirm('Are you sure you want to reject this user?')) return;
+    
+    $.post(API.reject, {
+        user_id: userId
+    })
+    .done(function(response) {
+        if (response.success) {
+            $(`#user-${userId}`).fadeOut();
+            showAlert('User rejected successfully', 'success');
+        } else {
+            showAlert('Error rejecting user', 'danger');
+        }
+    })
+    .fail(function() {
+        showAlert('Error rejecting user', 'danger');
+    });
+}
+
+function showAlert(message, type) {
+    const alertHtml = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    $('.alert').remove();
+    $('.card-body').prepend(alertHtml);
+    
+    setTimeout(() => {
+        $('.alert').fadeOut();
+    }, 3000);
+}
+</script>
+{% endblock %}

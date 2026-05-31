@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Processing — Agent2hire</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/3d-theme.css') }}">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--a2h-ink);
+      background: var(--a2h-bg);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .loading-shell {
+      position: relative; z-index: 2;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+    }
+
+    .loading-card {
+      width: 100%; max-width: 560px;
+      padding: 48px 44px 40px;
+      text-align: center;
+    }
+
+    .loading-ring {
+      width: 110px; height: 110px;
+      margin: 0 auto 1.25rem;
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .loading-ring::before,
+    .loading-ring::after {
+      content: '';
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      border: 2px solid transparent;
+    }
+    .loading-ring::before {
+      border-top-color: #818cf8;
+      border-right-color: #a5b4fc;
+      animation: ringSpin 1.4s linear infinite;
+    }
+    .loading-ring::after {
+      inset: 10px;
+      border-bottom-color: #ec4899;
+      border-left-color: #f472b6;
+      animation: ringSpin 2s linear infinite reverse;
+    }
+    .loading-core {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: var(--a2h-grad);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 30px rgba(99, 102, 241, 0.45),
+                  inset 0 0 0 2px rgba(255,255,255,0.25);
+      position: relative;
+      animation: corePulse 2s ease-in-out infinite;
+    }
+    .loading-core i { color: #fff; font-size: 1.5rem; }
+    @keyframes ringSpin { to { transform: rotate(360deg); } }
+    @keyframes corePulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 10px 30px rgba(99,102,241,0.45), inset 0 0 0 2px rgba(255,255,255,0.25); }
+      50%      { transform: scale(1.07); box-shadow: 0 14px 40px rgba(139,92,246,0.65), inset 0 0 0 2px rgba(255,255,255,0.35); }
+    }
+
+    h4.title {
+      font-size: 1.5rem; font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px;
+    }
+
+    .status-text {
+      color: var(--a2h-muted);
+      font-size: 1.02rem;
+      margin-bottom: 1.25rem;
+      min-height: 1.5em;
+    }
+
+    .progress-modern {
+      height: 8px;
+      border-radius: 4px;
+      background: rgba(148, 163, 184, 0.15);
+      overflow: hidden;
+      margin: 1.5rem 0;
+      position: relative;
+    }
+    .progress-bar-modern {
+      position: absolute; top: 0; bottom: 0; left: -40%;
+      width: 40%;
+      background: var(--a2h-grad);
+      border-radius: 4px;
+      animation: progressSlide 1.8s ease-in-out infinite;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.6);
+    }
+    @keyframes progressSlide {
+      0%   { left: -40%; }
+      100% { left: 100%; }
+    }
+
+    .tips {
+      margin-top: 2rem;
+      color: var(--a2h-muted);
+      font-size: 0.85rem;
+    }
+    .tips .secure { display: block; margin-top: 10px; font-size: 0.78rem; color: #64748b; }
+
+    /* Canvas sits as subtle backdrop */
+    .a2h-canvas { opacity: 0.9; }
+
+    @media (max-width: 600px) {
+      .loading-card { padding: 36px 28px 28px; }
+      .loading-ring { width: 92px; height: 92px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas class="a2h-canvas" data-a2h-scene="loading"></canvas>
+  <div class="a2h-scene-tint"></div>
+
+  <div class="loading-shell a2h-page">
+    <div class="loading-card a2h-glass a2h-fade d1">
+      <div class="loading-ring">
+        <div class="loading-core"><i class="bi bi-cpu"></i></div>
+      </div>
+
+      <h4 class="title a2h-grad-text">Processing your files…</h4>
+      <p class="status-text" id="statusText">Analyzing resumes…</p>
+
+      <div class="progress-modern">
+        <div class="progress-bar-modern"></div>
+      </div>
+
+      <div class="tips">
+        <div><i class="bi bi-stars me-1"></i> AI is reviewing skills, experience &amp; stability</div>
+        <small class="secure">
+          <i class="bi bi-shield-check me-1"></i>
+          Your data is processed securely and confidentially
+        </small>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/3d-background.js') }}" defer></script>
+  <script>
+    const messages = [
+      'Analyzing resumes…',
+      'Extracting key skills…',
+      'Scoring against job description…',
+      'Almost done…'
+    ];
+    let index = 0;
+    setInterval(() => {
+      document.getElementById('statusText').textContent = messages[index];
+      index = (index + 1) % messages.length;
+    }, 1800);
+  </script>
+</body>
+</html>

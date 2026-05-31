@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent2Hire — HourlyRecruit</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='launcher.css') }}">
+</head>
+<body>
+
+<!-- ── Top bar ───────────────────────────────────────────────────────── -->
+<header class="tb">
+  <div class="tb-inner">
+    <a class="tb-brand" href="/">
+      <img src="{{ url_for('static', filename='logo.png') }}" alt="HourlyRecruit">
+      <span class="tb-divider"></span>
+      <span class="tb-suite">Agent2Hire</span>
+    </a>
+    <nav class="tb-nav">
+      <a href="#workspaces">Workspaces</a>
+      <a href="#activity">Activity</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ── Page header ────────────────────────────────────────────────── -->
+  <section class="ph">
+    <div class="ph-left">
+      <span class="crumb">Home</span>
+      <h1>Welcome back.</h1>
+      <p>Pick a workspace to continue. Each product runs independently with its own authentication and data scope.</p>
+    </div>
+    <div class="ph-right">
+      <div class="kpi">
+        <span class="kpi-label">Environment</span>
+        <span class="kpi-value">Production</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Region</span>
+        <span class="kpi-value">East US</span>
+      </div>
+      <div class="kpi">
+        <span class="kpi-label">Platform</span>
+        <span class="kpi-value">v1.0</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Workspaces (product cards) ─────────────────────────────────── -->
+  <section class="section" id="workspaces">
+    <div class="section-head">
+      <div>
+        <h2>Workspaces</h2>
+        <p class="muted">Three integrated products under one identity and audit trail.</p>
+      </div>
+    </div>
+
+    <div class="grid-apps">
+      {% for app in apps %}
+      <article class="app-card">
+        <header class="app-head">
+          <div class="app-icon" style="--accent: {{ app.accent }}">
+            {% if app.slug == 'ats' %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6M9 9h2"/></svg>
+            {% elif app.slug == 'talentwiz' %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6M11 8v6"/></svg>
+            {% else %}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>
+            {% endif %}
+          </div>
+          <div class="app-meta">
+            <h3>{{ app.name }}</h3>
+            <span class="app-badge">Ready</span>
+          </div>
+        </header>
+
+        <p class="app-desc">{{ app.tagline }}</p>
+
+        <ul class="app-features">
+          {% if app.slug == 'ats' %}
+          <li>Resume ingestion &amp; parsing</li>
+          <li>JD mapping &amp; candidate DB</li>
+          <li>HR dashboards &amp; exports</li>
+          {% elif app.slug == 'talentwiz' %}
+          <li>LLM-scored JD &harr; resume match</li>
+          <li>Explainable scoring reports</li>
+          <li>Bulk PDF merging &amp; shortlists</li>
+          {% else %}
+          <li>Real-time voice interviews</li>
+          <li>Automated scheduling &amp; follow-up</li>
+          <li>Scoring &amp; transcript capture</li>
+          {% endif %}
+        </ul>
+
+        <footer class="app-foot">
+          <a class="btn-primary" href="{{ app.url }}">Open workspace</a>
+          <span class="app-last">Last deployed · today</span>
+        </footer>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- ── Platform overview ──────────────────────────────────────────── -->
+  <section class="section" id="activity">
+    <div class="section-head">
+      <div>
+        <h2>Platform overview</h2>
+        <p class="muted">Shared infrastructure powering every workspace.</p>
+      </div>
+    </div>
+
+    <div class="grid-overview">
+      <div class="ov-card">
+        <div class="ov-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <h4>Parsing &amp; OCR</h4>
+        <p>Azure Form Recognizer and pytesseract extract structured data from PDF, DOCX, images, and scans.</p>
+        <span class="ov-tag">Azure Cognitive Services</span>
+      </div>
+      <div class="ov-card">
+        <div class="ov-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        </div>
+        <h4>LLM matching</h4>
+        <p>GPT-4o scores candidates against job descriptions with explainable, section-level breakdowns.</p>
+        <span class="ov-tag">Azure OpenAI</span>
+      </div>
+      <div class="ov-card">
+        <div class="ov-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg>
+        </div>
+        <h4>Real-time voice</h4>
+        <p>Socket.IO plus Azure Speech powers low-latency interview streaming and live transcription.</p>
+        <span class="ov-tag">Azure Speech SDK</span>
+      </div>
+      <div class="ov-card">
+        <div class="ov-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h4>Identity &amp; audit</h4>
+        <p>Path-scoped sessions per workspace, per-request module isolation, full action audit trail.</p>
+        <span class="ov-tag">Flask-Session · Path-scoped</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── System status ──────────────────────────────────────────────── -->
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>System status</h2>
+        <p class="muted">Rolling health snapshot. Hit <code>/ready</code> for the full probe.</p>
+      </div>
+    </div>
+
+    <div class="status-row">
+      <div class="status-item"><span class="dot ok"></span><span>Launcher</span><em>Operational</em></div>
+      <div class="status-item"><span class="dot ok"></span><span>ATS 2026</span><em>Ready on demand</em></div>
+      <div class="status-item"><span class="dot ok"></span><span>TalentWiz</span><em>Ready on demand</em></div>
+      <div class="status-item"><span class="dot ok"></span><span>Voice Agent</span><em>Ready on demand</em></div>
+      <div class="status-item"><span class="dot ok"></span><span>Azure Blob</span><em>Connected</em></div>
+      <div class="status-item"><span class="dot ok"></span><span>Azure OpenAI</span><em>Connected</em></div>
+    </div>
+  </section>
+</main>
+
+<!-- ── Footer ─────────────────────────────────────────────────────────── -->
+<footer class="ft">
+  <div class="ft-inner">
+    <div class="ft-left">
+      <img src="{{ url_for('static', filename='logo.png') }}" alt="HourlyRecruit">
+      <p>Agent2Hire</p>
+    </div>
+    <div class="ft-mid">
+      <a href="#workspaces">Workspaces</a>
+      <a href="#activity">Platform</a>
+    </div>
+    <div class="ft-right">
+      <span>© eCanarys · All rights reserved</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // 3D cursor-tilt for workspace cards (skipped on touch / reduced-motion).
+  (function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var noHover = window.matchMedia('(hover: none)').matches;
+    if (reduce || noHover) return;
+
+    var MAX = 8; // max tilt in degrees
+
+    document.querySelectorAll('.app-card').forEach(function (card) {
+      var raf = 0, rect = null;
+
+      function onEnter() {
+        rect = card.getBoundingClientRect();
+        card.classList.add('is-tilting');
+      }
+      function onMove(e) {
+        if (!rect) rect = card.getBoundingClientRect();
+        var x = e.clientX - rect.left;
+        var y = e.clientY - rect.top;
+        var px = x / rect.width;   // 0..1
+        var py = y / rect.height;  // 0..1
+        var ry = (px - 0.5) * 2 * MAX;   // rotateY
+        var rx = (0.5 - py) * 2 * MAX;   // rotateX
+        if (raf) cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(function () {
+          card.style.setProperty('--rx', rx.toFixed(2) + 'deg');
+          card.style.setProperty('--ry', ry.toFixed(2) + 'deg');
+          card.style.setProperty('--mx', x + 'px');
+          card.style.setProperty('--my', y + 'px');
+        });
+      }
+      function onLeave() {
+        if (raf) cancelAnimationFrame(raf);
+        card.classList.remove('is-tilting');
+        card.style.setProperty('--rx', '0deg');
+        card.style.setProperty('--ry', '0deg');
+        rect = null;
+      }
+
+      card.addEventListener('mouseenter', onEnter);
+      card.addEventListener('mousemove', onMove);
+      card.addEventListener('mouseleave', onLeave);
+      window.addEventListener('resize', function () { rect = null; });
+    });
+  })();
+</script>
+
+</body>
+</html>

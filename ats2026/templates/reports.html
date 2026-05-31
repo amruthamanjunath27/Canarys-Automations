@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Reports & Analytics - AI-Powered ATS{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-3" id="kpiRow">
+    <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><div class="text-muted small">Total Candidates</div><div class="h3 mb-0" id="kpiCandidates">–</div></div></div></div>
+    <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><div class="text-muted small">Job Descriptions</div><div class="h3 mb-0" id="kpiJDs">–</div></div></div></div>
+    <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><div class="text-muted small">JD↔Candidate Mappings</div><div class="h3 mb-0" id="kpiMappings">–</div></div></div></div>
+    <div class="col-md-3"><div class="card shadow-sm"><div class="card-body"><div class="text-muted small">Active Recruiters</div><div class="h3 mb-0" id="kpiRecruiters">–</div></div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm"><div class="card-header"><strong>Candidates by Status</strong></div>
+            <div class="card-body"><canvas id="chartStatus" height="180"></canvas></div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm"><div class="card-header"><strong>Top Job Roles</strong></div>
+            <div class="card-body"><canvas id="chartRole" height="180"></canvas></div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm"><div class="card-header"><strong>Uploads — Last 30 Days</strong></div>
+            <div class="card-body"><canvas id="chartDay" height="180"></canvas></div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm"><div class="card-header"><strong>Top Skills</strong></div>
+            <div class="card-body"><canvas id="chartSkills" height="180"></canvas></div></div>
+    </div>
+    <div class="col-12">
+        <div class="card shadow-sm"><div class="card-header"><strong>Recruiter Activity</strong></div>
+            <div class="card-body"><canvas id="chartRecruiter" height="120"></canvas></div></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+function pal(n){const c=['#4e79a7','#f28e2c','#e15759','#76b7b2','#59a14f','#edc949','#af7aa1','#ff9da7','#9c755f','#bab0ab'];return Array.from({length:n},(_,i)=>c[i%c.length]);}
+function bar(id,labels,data,label){new Chart(document.getElementById(id),{type:'bar',data:{labels,datasets:[{label,data,backgroundColor:pal(labels.length)}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});}
+function doughnut(id,labels,data){new Chart(document.getElementById(id),{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:pal(labels.length)}]}});}
+function line(id,labels,data,label){new Chart(document.getElementById(id),{type:'line',data:{labels,datasets:[{label,data,borderColor:'#4e79a7',backgroundColor:'rgba(78,121,167,.2)',fill:true,tension:.3}]},options:{plugins:{legend:{display:false}}}});}
+
+$(function(){
+    $.get('/api/reports_data').done(function(r){
+        if(!r.success){ alert(r.message||'Failed to load'); return; }
+        $('#kpiCandidates').text(r.totals.candidates);
+        $('#kpiJDs').text(r.totals.jds);
+        $('#kpiMappings').text(r.totals.mappings);
+        $('#kpiRecruiters').text(r.totals.recruiters);
+        doughnut('chartStatus', r.by_status.map(x=>x[0]), r.by_status.map(x=>x[1]));
+        bar('chartRole', r.by_role.map(x=>x[0]), r.by_role.map(x=>x[1]),'Candidates');
+        line('chartDay', r.by_day.map(x=>x[0]), r.by_day.map(x=>x[1]),'Uploads');
+        bar('chartSkills', r.top_skills.map(x=>x[0]), r.top_skills.map(x=>x[1]),'Mentions');
+        bar('chartRecruiter', r.by_recruiter.map(x=>x[0]), r.by_recruiter.map(x=>x[1]),'Uploads');
+    });
+});
+</script>
+{% endblock %}

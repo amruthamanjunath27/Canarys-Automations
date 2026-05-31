@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+
+{% block title %}HR Dashboard - AI-Powered ATS{% endblock %}
+{% block page_title %}HR Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+.dashboard-header {
+    background: linear-gradient(135deg, #4f46e5 0%, #8b5cf6 50%, #06b6d4 100%);
+    color: white;
+    padding: 2.5rem 2rem;
+    border-radius: 18px;
+    margin-bottom: 2rem;
+    box-shadow: 0 20px 40px rgba(79,70,229,.25);
+    position: relative;
+    overflow: hidden;
+}
+.dashboard-header::after {
+    content: ''; position: absolute; right: -60px; top: -60px;
+    width: 220px; height: 220px; border-radius: 50%;
+    background: rgba(255,255,255,.08);
+}
+
+.stats-card {
+    background: white;
+    border-radius: 15px;
+    padding: 1.5rem;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    border: none;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.stats-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+}
+
+.stats-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: linear-gradient(135deg, #4f46e5, #06b6d4);
+}
+
+.hr-avatar {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4f46e5, #06b6d4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.metric-number {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #2c3e50;
+    margin: 0;
+}
+
+.metric-label {
+    color: #7f8c8d;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 0.5rem;
+}
+
+.status-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1rem 0;
+}
+
+.status-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.company-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin: 1rem 0;
+}
+
+.company-tag {
+    background: #e3f2fd;
+    color: #1976d2;
+    padding: 0.2rem 0.6rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.export-btn {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border: none;
+    color: white;
+    padding: 0.6rem 1.2rem;
+    border-radius: 25px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);
+}
+
+.export-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(40, 167, 69, 0.4);
+    color: white;
+}
+
+.export-all-btn {
+    background: linear-gradient(135deg, #ef4444, #f59e0b);
+    box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);
+}
+
+.export-all-btn:hover {
+    box-shadow: 0 6px 20px rgba(220, 53, 69, 0.4);
+}
+
+.loading-spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #3498db;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: #7f8c8d;
+}
+
+.empty-state i {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-header text-center">
+    <h1 class="mb-3"><i class="fas fa-chart-line me-3"></i>HR Dashboard</h1>
+    <p class="mb-0 fs-5">Weekly Performance Analytics</p>
+    <small class="opacity-75">Track your team's recruitment progress</small>
+</div>
+
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h3 class="text-dark mb-0">Team Performance</h3>
+            <button class="btn export-all-btn" onclick="exportAllData()">
+                <i class="fas fa-download me-2"></i>Export Complete Report
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="statsContainer">
+    <div class="text-center py-5">
+        <div class="loading-spinner"></div>
+        <p class="mt-3 text-muted">Loading weekly stats...</p>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function loadWeeklyStats() {
+    try {
+        const response = await fetch('/api/weekly_stats');
+        const result = await response.json();
+        
+        const container = document.getElementById('statsContainer');
+        
+        if (result.success && result.stats.length > 0) {
+            let html = '<div class="row">';
+            
+            result.stats.forEach((stat, index) => {
+                const initials = stat.hr_name.split(' ').map(n => n[0]).join('').toUpperCase();
+                const companies = stat.companies ? stat.companies.split(',') : [];
+                const statuses = stat.statuses ? stat.statuses.split(',') : [];
+                
+                html += `
+                    <div class="col-lg-6 col-xl-4 mb-4">
+                        <div class="card stats-card h-100">
+                            <div class="hr-avatar">${initials}</div>
+                            <h4 class="fw-bold text-dark mb-2">${stat.hr_name}</h4>
+                            
+                            <div class="mb-3">
+                                <div class="metric-label">Total Resumes</div>
+                                <div class="metric-number">${stat.total_resumes}</div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <div class="metric-label">Companies (${companies.length})</div>
+                                <div class="company-tags">
+                                    ${companies.slice(0, 3).map(company => 
+                                        `<span class="company-tag">${company.trim()}</span>`
+                                    ).join('')}
+                                    ${companies.length > 3 ? `<span class="company-tag">+${companies.length - 3} more</span>` : ''}
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <div class="metric-label">Application Status</div>
+                                <div class="status-badges">
+                                    ${statuses.map(status => {
+                                        const badgeClass = getStatusBadgeClass(status.trim());
+                                        return `<span class="badge ${badgeClass} status-badge">${status.trim()}</span>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>
+                                    Last upload: ${formatDate(stat.last_upload)}
+                                </small>
+                            </div>
+                            
+                            <div class="mt-auto">
+                                <button class="btn export-btn w-100" onclick="exportHRData('${stat.hr_name}')">
+                                    <i class="fas fa-download me-2"></i>Export ${stat.hr_name}'s Data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        } else {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-chart-bar"></i>
+                    <h4>No Data Available</h4>
+                    <p>No resumes have been uploaded in the past 7 days.</p>
+                    <a href="/upload" class="btn btn-primary">
+                        <i class="fas fa-upload me-2"></i>Upload First Resume
+                    </a>
+                </div>
+            `;
+        }
+    } catch (error) {
+        document.getElementById('statsContainer').innerHTML = `
+            <div class="alert alert-danger text-center">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                Error loading stats: ${error.message}
+            </div>
+        `;
+    }
+}
+
+function getStatusBadgeClass(status) {
+    const statusClasses = {
+        'Applied': 'bg-info',
+        'Screening': 'bg-warning',
+        'Interview Scheduled': 'bg-primary',
+        'Interview Completed': 'bg-secondary',
+        'Selected': 'bg-success',
+        'Rejected': 'bg-danger',
+        'On Hold': 'bg-dark'
+    };
+    return statusClasses[status] || 'bg-secondary';
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'Never';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+}
+
+function exportHRData(hrName) {
+    const btn = event.target;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Exporting...';
+    btn.disabled = true;
+    
+    window.location.href = `{{ request.script_root }}/export_hr_excel/${encodeURIComponent(hrName)}`;
+    
+    setTimeout(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }, 2000);
+}
+
+function exportAllData() {
+    const btn = event.target;
+    const originalText = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Exporting...';
+    btn.disabled = true;
+    
+    window.location.href = '{{ request.script_root }}/export_all_excel';
+    
+    setTimeout(() => {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }, 3000);
+}
+
+// Load stats on page load
+$(document).ready(function() {
+    loadWeeklyStats();
+});
+</script>
+{% endblock %}

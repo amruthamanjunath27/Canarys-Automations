@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>{% block title %}AI-Powered ATS{% endblock %}</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="app-shell">
+
+    <!-- ====== Sidebar ====== -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo">
+                    </div>
+
+        <nav class="sidebar-nav">
+            {% if is_super_admin %}
+                <div class="nav-section-title">Administration</div>
+                <a class="nav-item {% if request.endpoint == 'admin_dashboard' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}">
+                    <i class="fas fa-user-shield"></i><span>Admin Dashboard</span>
+                </a>
+                <a class="nav-item {% if request.endpoint == 'admin_users' %}active{% endif %}" href="{{ url_for('admin_users') }}">
+                    <i class="fas fa-users-cog"></i><span>User Management</span>
+                </a>
+            {% endif %}
+
+            {% if is_recruiter or is_super_admin %}
+                <div class="nav-section-title">Recruitment</div>
+                <a class="nav-item {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">
+                    <i class="fas fa-th-large"></i><span>Dashboard</span>
+                </a>
+                <a class="nav-item {% if request.endpoint == 'upload_page' %}active{% endif %}" href="{{ url_for('upload_page') }}">
+                    <i class="fas fa-cloud-upload-alt"></i><span>Upload Resume</span>
+                </a>
+                <a class="nav-item {% if request.endpoint == 'candidates_page' %}active{% endif %}" href="{{ url_for('candidates_page') }}">
+                    <i class="fas fa-users"></i><span>Candidates</span>
+                </a>
+                <a class="nav-item {% if request.endpoint == 'jds_page' or request.endpoint == 'jd_detail_page' %}active{% endif %}" href="{{ url_for('jds_page') }}">
+                    <i class="fas fa-briefcase"></i><span>Job Descriptions</span>
+                </a>
+                <a class="nav-item {% if request.endpoint == 'search_page' %}active{% endif %}" href="{{ url_for('search_page') }}">
+                    <i class="fas fa-search"></i><span>Search</span>
+                </a>
+                <a class="nav-item {% if request.endpoint == 'chat_page' %}active{% endif %}" href="{{ url_for('chat_page') }}">
+                    <i class="fas fa-robot"></i><span>AI Chat</span>
+                </a>
+
+                <div class="nav-section-title">Analytics</div>
+                <a class="nav-item {% if request.endpoint == 'dashboard_page' %}active{% endif %}" href="{{ url_for('dashboard_page') }}">
+                    <i class="fas fa-chart-line"></i><span>HR Dashboard</span>
+                </a>
+                <a class="nav-item {% if request.endpoint == 'reports' %}active{% endif %}" href="{{ url_for('reports') }}">
+                    <i class="fas fa-chart-pie"></i><span>Reports &amp; Analytics</span>
+                </a>
+            {% endif %}
+
+            {% if current_role == 'hiring_manager' %}
+                <div class="nav-section-title">Hiring Manager</div>
+                <a class="nav-item {% if request.endpoint == 'reports' %}active{% endif %}" href="{{ url_for('reports') }}">
+                    <i class="fas fa-chart-pie"></i><span>Reports &amp; Analytics</span>
+                </a>
+                <a class="nav-item {% if request.endpoint == 'candidates_page' %}active{% endif %}" href="{{ url_for('candidates_page') }}">
+                    <i class="fas fa-users"></i><span>Candidates (Read-only)</span>
+                </a>
+                <a class="nav-item {% if request.endpoint == 'jds_page' %}active{% endif %}" href="{{ url_for('jds_page') }}">
+                    <i class="fas fa-briefcase"></i><span>Job Descriptions</span>
+                </a>
+            {% endif %}
+        </nav>
+
+        <div class="sidebar-footer">
+            <small>&copy; 2026 GradientM</small>
+        </div>
+    </aside>
+
+    <!-- ====== Topbar ====== -->
+    <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="fas fa-bars"></i></button>
+        <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+        <div class="topbar-actions">
+            {% if session.user %}
+            <div class="dropdown">
+                <button class="user-chip" data-bs-toggle="dropdown">
+                    <div class="avatar">{{ (session.user[0]|upper) if session.user else 'U' }}</div>
+                    <div class="user-meta d-none d-md-block">
+                        <div class="user-name">{{ session.user }}</div>
+                        <div class="user-role">
+                            {% if is_super_admin %}Super Admin{% elif is_recruiter %}Recruiter{% else %}User{% endif %}
+                        </div>
+                    </div>
+                    <i class="fas fa-chevron-down ms-2 small text-muted"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><a class="dropdown-item" href="{{ url_for('logout') }}">
+                        <i class="fas fa-sign-out-alt me-2"></i>Logout
+                    </a></li>
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- ====== Main ====== -->
+    <main class="main-area">
+        <div class="container-fluid">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    <div id="loadingSpinner" class="loading-spinner">
+        <div class="spinner-border text-primary" role="status"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script>
+        // ATS is mounted under SCRIPT_NAME (e.g. "/ats") via DispatcherMiddleware.
+        // Templates historically hardcode "/api/..." paths; rewrite them at request
+        // time so they hit the ATS app instead of the launcher root.
+        // Fallback: if the server didn't set script_root, sniff it from the URL —
+        // any page served from /ats/* implies prefix "/ats".
+        window.SCRIPT_ROOT = "{{ request.script_root }}" || (function(){
+            var m = window.location.pathname.match(/^\/(ats|tw|voice)(?=\/|$)/);
+            return m ? m[0] : "";
+        })();
+        (function(root){
+            if (!root) return;
+            function prefix(url){
+                if (typeof url !== 'string') return url;
+                if (/^(?:[a-z]+:)?\/\//i.test(url)) return url;       // absolute http(s)
+                if (url.startsWith(root + '/') || url === root) return url;
+                if (url.startsWith('/api/') || url.startsWith('/static/')) return root + url;
+                if (url === '/upload_resume' || url.startsWith('/upload_resume/')) return root + url;
+                return url;
+            }
+            if (window.jQuery) {
+                jQuery.ajaxPrefilter(function(options){ options.url = prefix(options.url); });
+            }
+            const _fetch = window.fetch;
+            window.fetch = function(input, init){
+                if (typeof input === 'string') input = prefix(input);
+                else if (input && input.url) input = new Request(prefix(input.url), input);
+                return _fetch.call(this, input, init);
+            };
+        })(window.SCRIPT_ROOT);
+    </script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        document.getElementById('sidebarToggle')?.addEventListener('click', function(){
+            document.body.classList.toggle('sidebar-collapsed');
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

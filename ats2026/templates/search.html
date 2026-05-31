@@ -1,0 +1,543 @@
+{% extends "base.html" %}
+
+{% block title %}Search Candidates - AI-Powered ATS{% endblock %}
+{% block page_title %}Search Candidates{% endblock %}
+
+{% block content %}
+<!-- ============= HERO SEARCH BAR ============= -->
+<div class="search-hero">
+    <div class="hero-inner">
+        <div class="hero-text">
+            <h2><i class="fas fa-bolt me-2"></i>Find the perfect candidates using advanced filters</h2>
+            <p class="hero-sub">Instant filter-as-you-type — no waiting, no reloads</p>
+        </div>
+        <div class="hero-search-wrap">
+            <i class="fas fa-search hero-search-icon"></i>
+            <input type="text" id="globalSearch" class="hero-search-input" placeholder="Search by name, skill, role, company, email...">
+            <button class="hero-clear-btn" id="heroClearBtn" title="Clear"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="hero-chips">
+            <button class="chip" onclick="applyChip('Python')">Python</button>
+            <button class="chip" onclick="applyChip('React')">React</button>
+            <button class="chip" onclick="applyChip('AWS')">AWS</button>
+            <button class="chip" onclick="applyChip('Data Scientist','role')">Data Scientist</button>
+            <button class="chip" onclick="applyChip('Java')">Java</button>
+            <button class="chip" onclick="applyChip('DevOps','role')">DevOps</button>
+            <button class="chip" onclick="applyChip('Machine Learning')">ML</button>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- ============= FILTER SIDEBAR ============= -->
+    <div class="col-lg-3">
+        <div class="filter-rail sticky-top">
+            <div class="filter-rail-header">
+                <h6 class="m-0"><i class="fas fa-sliders-h me-2"></i>Refine</h6>
+                <button class="btn-link-pill" onclick="clearFilters()"><i class="fas fa-rotate me-1"></i>Reset</button>
+            </div>
+
+            <form id="searchForm" autocomplete="off">
+                <div class="filter-group">
+                    <label class="filter-label">Skills</label>
+                    <input type="text" class="form-control filter-input" id="skill" placeholder="e.g. python, aws">
+                    <small class="filter-hint">Space-separated, all must match</small>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Job Role</label>
+                    <input type="text" class="form-control filter-input" id="role" placeholder="e.g. engineer">
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Experience Range</label>
+                    <div class="exp-range">
+                        <span id="expMinLabel" class="exp-pill">0y</span>
+                        <input type="range" id="exp_min" min="0" max="20" value="0" class="form-range">
+                        <input type="range" id="exp_max" min="0" max="20" value="20" class="form-range">
+                        <span id="expMaxLabel" class="exp-pill">20y+</span>
+                    </div>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Status</label>
+                    <select class="form-select filter-input" id="status">
+                        <option value="">All Statuses</option>
+                        <option>Applied</option>
+                        <option>Screening</option>
+                        <option>Interview Scheduled</option>
+                        <option>Interview Completed</option>
+                        <option>Selected</option>
+                        <option>Rejected</option>
+                        <option>On Hold</option>
+                        <option>L1</option>
+                        <option>L2</option>
+                        <option>L3</option>
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">JD Tag</label>
+                    <select class="form-select filter-input" id="taggedOnly">
+                        <option value="">All</option>
+                        <option value="tagged">Tagged to a JD</option>
+                        <option value="untagged">Not tagged</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============= RESULTS ============= -->
+    <div class="col-lg-9">
+        <div class="results-toolbar">
+            <div>
+                <span class="results-count" id="resultsCount">0 candidates</span>
+                <span class="results-sub" id="activeFiltersText"></span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <select class="form-select form-select-sm sort-select" id="sortBy">
+                    <option value="recent">Most Recent</option>
+                    <option value="name">Name (A→Z)</option>
+                    <option value="exp_desc">Experience (High→Low)</option>
+                    <option value="exp_asc">Experience (Low→High)</option>
+                    <option value="score">JD Match Score</option>
+                </select>
+                <div class="view-toggle btn-group" role="group">
+                    <button class="btn btn-sm btn-outline-secondary active" data-view="grid" title="Grid"><i class="fas fa-th-large"></i></button>
+                    <button class="btn btn-sm btn-outline-secondary" data-view="list" title="List"><i class="fas fa-list"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="searchResults" class="results-grid"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ===== Hero ===== */
+.search-hero {
+    background: linear-gradient(135deg, #4f46e5 0%, #8b5cf6 50%, #06b6d4 100%);
+    border-radius: 22px;
+    padding: 2.25rem 2rem;
+    margin-bottom: 1.5rem;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(79,70,229,.25);
+}
+.search-hero::after {
+    content: ''; position: absolute; right: -100px; top: -100px;
+    width: 320px; height: 320px; border-radius: 50%;
+    background: rgba(255,255,255,.08);
+}
+.search-hero::before {
+    content: ''; position: absolute; left: -80px; bottom: -80px;
+    width: 240px; height: 240px; border-radius: 50%;
+    background: rgba(255,255,255,.06);
+}
+.hero-inner { position: relative; z-index: 1; }
+.hero-text h2 { font-size: 1.6rem; font-weight: 700; margin: 0; color: #fff; }
+.hero-sub { opacity: .85; margin: .25rem 0 1.25rem; font-size: .92rem; }
+
+.hero-search-wrap {
+    position: relative;
+    background: rgba(255,255,255,.98);
+    border-radius: 16px;
+    padding: .35rem;
+    box-shadow: 0 12px 32px rgba(0,0,0,.18);
+    display: flex; align-items: center;
+}
+.hero-search-icon {
+    position: absolute;
+    left: 1.1rem; top: 50%; transform: translateY(-50%);
+    color: #94a3b8; font-size: 1rem;
+}
+.hero-search-input {
+    flex: 1;
+    border: none; outline: none; background: transparent;
+    padding: .9rem 3rem .9rem 2.7rem;
+    font-size: 1rem; color: #0f172a;
+    border-radius: 16px;
+}
+.hero-search-input::placeholder { color: #94a3b8; }
+.hero-clear-btn {
+    position: absolute; right: .6rem; top: 50%; transform: translateY(-50%);
+    background: #f1f5f9; border: none; color: #64748b;
+    width: 32px; height: 32px; border-radius: 50%;
+    display: none; align-items: center; justify-content: center;
+    cursor: pointer;
+}
+.hero-clear-btn:hover { background: #e2e8f0; }
+
+.hero-chips { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+.chip {
+    background: rgba(255,255,255,.18);
+    border: 1px solid rgba(255,255,255,.3);
+    color: #fff;
+    padding: .35rem .9rem;
+    border-radius: 30px;
+    font-size: .8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .15s;
+    backdrop-filter: blur(8px);
+}
+.chip:hover { background: rgba(255,255,255,.3); transform: translateY(-1px); }
+
+/* ===== Filter rail ===== */
+.filter-rail {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 1.25rem;
+    top: 88px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+.filter-rail-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 1.25rem;
+    padding-bottom: .85rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+.filter-rail-header h6 { font-weight: 700; color: #0f172a; }
+.btn-link-pill {
+    background: transparent; border: none; color: #4f46e5;
+    font-weight: 600; font-size: .8rem; cursor: pointer;
+}
+.btn-link-pill:hover { text-decoration: underline; }
+
+.filter-group { margin-bottom: 1.25rem; }
+.filter-label {
+    font-size: .72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .05em;
+    color: #64748b; margin-bottom: .5rem; display: block;
+}
+.filter-input { font-size: .88rem; padding: .55rem .85rem; }
+.filter-hint { font-size: .7rem; color: #94a3b8; margin-top: .35rem; display: block; }
+
+.exp-range {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto auto;
+    gap: .35rem .65rem;
+    align-items: center;
+}
+.exp-range #exp_min { grid-column: 1 / -1; grid-row: 1; }
+.exp-range #expMinLabel { grid-column: 1; grid-row: 2; }
+.exp-range #exp_max { grid-column: 2; grid-row: 2; }
+.exp-range #expMaxLabel { grid-column: 3; grid-row: 2; }
+.exp-pill {
+    background: #eef2ff; color: #4338ca;
+    padding: .2rem .6rem; border-radius: 12px;
+    font-size: .72rem; font-weight: 700;
+    min-width: 38px; text-align: center;
+}
+.form-range::-webkit-slider-thumb { background: #4f46e5; }
+
+/* ===== Results toolbar ===== */
+.results-toolbar {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    padding: .85rem 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,.04);
+}
+.results-count { font-weight: 700; font-size: 1rem; color: #0f172a; }
+.results-sub { color: #94a3b8; font-size: .82rem; margin-left: .5rem; }
+.sort-select { width: auto; min-width: 180px; border-radius: 10px; }
+.view-toggle .btn { border-radius: 10px !important; }
+.view-toggle .btn.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+
+/* ===== Result grid & cards ===== */
+.results-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.results-grid.list-view { grid-template-columns: 1fr; }
+
+.cand-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    padding: 1.25rem;
+    transition: all .2s ease;
+    position: relative;
+    overflow: hidden;
+}
+.cand-card:hover {
+    border-color: #4f46e5;
+    box-shadow: 0 12px 32px rgba(79,70,229,.12);
+    transform: translateY(-2px);
+}
+.cand-top { display: flex; align-items: flex-start; gap: .85rem; margin-bottom: .85rem; }
+.cand-avatar {
+    width: 48px; height: 48px; border-radius: 14px;
+    background: linear-gradient(135deg, #4f46e5, #06b6d4);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 1.05rem;
+    flex-shrink: 0;
+}
+.cand-info { flex: 1; min-width: 0; }
+.cand-name { font-size: 1rem; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.2; }
+.cand-role { font-size: .82rem; color: #64748b; margin-top: .15rem; }
+.cand-exp-badge {
+    background: #eef2ff; color: #4338ca;
+    padding: .25rem .65rem; border-radius: 20px;
+    font-size: .72rem; font-weight: 700;
+    white-space: nowrap;
+}
+.cand-meta {
+    display: flex; gap: .85rem; flex-wrap: wrap;
+    margin: .65rem 0 .85rem; font-size: .78rem; color: #64748b;
+}
+.cand-meta > span { display: inline-flex; align-items: center; gap: .35rem; }
+.cand-skills { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .85rem; }
+.cand-skill {
+    background: #f1f5f9; color: #475569;
+    padding: .25rem .65rem; border-radius: 20px;
+    font-size: .7rem; font-weight: 600; border: 1px solid #e2e8f0;
+}
+.cand-skill.match { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+.cand-status {
+    display: inline-block;
+    padding: .25rem .7rem;
+    border-radius: 20px;
+    font-size: .7rem; font-weight: 700;
+    background: #f1f5f9; color: #475569;
+}
+.status-Applied { background:#dbeafe;color:#1e40af; }
+.status-Screening { background:#fef3c7;color:#92400e; }
+.status-Selected { background:#dcfce7;color:#166534; }
+.status-Rejected { background:#fee2e2;color:#991b1b; }
+.status-Interview { background:#e0e7ff;color:#3730a3; }
+
+.cand-jd-banner {
+    background: linear-gradient(90deg,#eef2ff,#ecfeff);
+    border-radius: 10px;
+    padding: .55rem .75rem;
+    margin: .65rem 0;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: .78rem;
+}
+.cand-jd-banner .jd-name { color: #4338ca; font-weight: 600; }
+.cand-jd-score {
+    padding: .15rem .55rem; border-radius: 12px;
+    font-size: .7rem; font-weight: 700;
+}
+.score-high { background:#dcfce7;color:#166534; }
+.score-mid  { background:#fef9c3;color:#854d0e; }
+.score-low  { background:#fee2e2;color:#991b1b; }
+
+.cand-actions {
+    display: flex; gap: .4rem; padding-top: .85rem;
+    border-top: 1px solid #f1f5f9;
+}
+.cand-actions .btn { flex: 1; font-size: .75rem; padding: .45rem .65rem; border-radius: 8px; }
+
+/* List view */
+.list-view .cand-card {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 1.25rem;
+    align-items: center;
+}
+.list-view .cand-top { margin: 0; }
+.list-view .cand-meta, .list-view .cand-skills, .list-view .cand-jd-banner { margin: .35rem 0; }
+.list-view .cand-actions { border: none; padding: 0; flex-direction: column; min-width: 110px; }
+
+/* Empty state */
+.empty-state {
+    grid-column: 1 / -1;
+    text-align: center; padding: 4rem 2rem;
+    background: #fff; border: 2px dashed #e5e7eb;
+    border-radius: 16px;
+}
+.empty-state i { font-size: 3rem; color: #cbd5e1; margin-bottom: 1rem; }
+.empty-state h5 { color: #475569; }
+.empty-state p { color: #94a3b8; }
+
+@media (max-width: 992px) {
+    .filter-rail { position: static; }
+    .results-toolbar { flex-direction: column; align-items: stretch; gap: .75rem; }
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+var ALL_CANDIDATES = [];
+var SEARCH_LOADED = false;
+var CURRENT_VIEW = 'grid';
+
+$(document).ready(function() {
+    preloadCandidates();
+
+    $('#globalSearch, #skill, #role').on('input', applyInstantFilter);
+    $('#status, #taggedOnly, #sortBy').on('change', applyInstantFilter);
+    $('#exp_min, #exp_max').on('input', function(){
+        var lo = parseInt($('#exp_min').val()), hi = parseInt($('#exp_max').val());
+        if (lo > hi) { if (this.id === 'exp_min') $('#exp_max').val(lo); else $('#exp_min').val(hi); }
+        $('#expMinLabel').text(parseInt($('#exp_min').val()) + 'y');
+        $('#expMaxLabel').text(parseInt($('#exp_max').val()) >= 20 ? '20y+' : parseInt($('#exp_max').val()) + 'y');
+        applyInstantFilter();
+    });
+
+    $('#globalSearch').on('input', function(){
+        $('#heroClearBtn').css('display', this.value ? 'flex' : 'none');
+    });
+    $('#heroClearBtn').on('click', function(){
+        $('#globalSearch').val('').trigger('input');
+    });
+
+    $('.view-toggle .btn').on('click', function(){
+        $('.view-toggle .btn').removeClass('active');
+        $(this).addClass('active');
+        CURRENT_VIEW = $(this).data('view');
+        $('#searchResults').toggleClass('list-view', CURRENT_VIEW === 'list');
+    });
+
+    $('#searchForm').on('submit', function(e){ e.preventDefault(); applyInstantFilter(); });
+});
+
+function applyChip(value, target) {
+    target = target || 'skill';
+    $('#' + target).val(value).trigger('input');
+}
+
+function preloadCandidates() {
+    $('#searchResults').html('<div class="empty-state"><div class="spinner-border text-primary"></div><p class="mt-3">Loading candidates...</p></div>');
+    $.get('/api/candidates').done(function(r) {
+        if (r.success) {
+            ALL_CANDIDATES = r.candidates || [];
+            SEARCH_LOADED = true;
+            applyInstantFilter();
+        } else {
+            $('#searchResults').html('<div class="empty-state"><i class="fas fa-circle-exclamation"></i><h5>Failed to load</h5></div>');
+        }
+    });
+}
+
+function applyInstantFilter() {
+    if (!SEARCH_LOADED) return;
+    var global = ($('#globalSearch').val() || '').toLowerCase().trim();
+    var skill  = ($('#skill').val() || '').toLowerCase().trim();
+    var role   = ($('#role').val()  || '').toLowerCase().trim();
+    var status = $('#status').val() || '';
+    var tagged = $('#taggedOnly').val() || '';
+    var expMin = parseInt($('#exp_min').val()) || 0;
+    var expMax = parseInt($('#exp_max').val()) || 100;
+    if (expMax >= 20) expMax = 100;
+
+    var globalTokens = global ? global.split(/[\s,]+/).filter(Boolean) : [];
+    var skillTokens  = skill  ? skill.split(/[\s,]+/).filter(Boolean)  : [];
+
+    var results = ALL_CANDIDATES.filter(function(c) {
+        var blob = ((c.name||'') + ' ' + (c.skills||'') + ' ' + (c.job_role||'') + ' ' +
+                    (c.company||'') + ' ' + (c.email||'')).toLowerCase();
+        if (globalTokens.length && !globalTokens.every(function(t){ return blob.indexOf(t) !== -1; })) return false;
+        if (skillTokens.length  && !skillTokens.every(function(t){ return (c.skills||'').toLowerCase().indexOf(t) !== -1; })) return false;
+        if (role && (c.job_role||'').toLowerCase().indexOf(role) === -1) return false;
+        if (status && c.status !== status) return false;
+        if (tagged === 'tagged' && !c.tagged_jd) return false;
+        if (tagged === 'untagged' && c.tagged_jd) return false;
+        var exp = parseInt(c.experience) || 0;
+        if (exp < expMin || exp > expMax) return false;
+        return true;
+    });
+
+    var sortBy = $('#sortBy').val();
+    results.sort(function(a, b){
+        if (sortBy === 'name')     return (a.name||'').localeCompare(b.name||'');
+        if (sortBy === 'exp_desc') return (b.experience||0) - (a.experience||0);
+        if (sortBy === 'exp_asc')  return (a.experience||0) - (b.experience||0);
+        if (sortBy === 'score')    return (b.match_score||0) - (a.match_score||0);
+        return new Date(b.uploaded_at||0) - new Date(a.uploaded_at||0);
+    });
+
+    $('#resultsCount').text(results.length + ' candidate' + (results.length === 1 ? '' : 's'));
+    var active = [];
+    if (global) active.push('"' + global + '"');
+    if (skill) active.push('skill: ' + skill);
+    if (role) active.push('role: ' + role);
+    if (status) active.push(status);
+    if (expMin > 0 || expMax < 100) active.push(expMin + '–' + (expMax >= 100 ? '20+' : expMax) + 'y');
+    $('#activeFiltersText').text(active.length ? '· ' + active.join(' · ') : '');
+
+    displaySearchResults(results);
+}
+
+function clearFilters() {
+    $('#searchForm')[0].reset();
+    $('#globalSearch').val('');
+    $('#exp_min').val(0); $('#exp_max').val(20);
+    $('#expMinLabel').text('0y'); $('#expMaxLabel').text('20y+');
+    $('#heroClearBtn').hide();
+    applyInstantFilter();
+}
+
+function statusClass(s) {
+    if (!s) return '';
+    if (s.indexOf('Interview') !== -1) return 'status-Interview';
+    return 'status-' + s.replace(/\s+/g, '');
+}
+
+function scoreClass(score) {
+    return score >= 70 ? 'score-high' : (score >= 40 ? 'score-mid' : 'score-low');
+}
+
+function displaySearchResults(candidates) {
+    var $g = $('#searchResults');
+    if (candidates.length === 0) {
+        $g.html('<div class="empty-state"><i class="fas fa-search"></i><h5>No candidates match</h5><p>Try removing a filter or adjusting your search.</p></div>');
+        return;
+    }
+
+    var matchedSkillsBoosted = ($('#skill').val() || '').toLowerCase().split(/[\s,]+/).filter(Boolean);
+
+    var html = '';
+    candidates.forEach(function(c) {
+        var initials = (c.name || '?').split(/\s+/).map(function(p){ return p[0]; }).join('').slice(0,2).toUpperCase();
+        var skills = (c.skills || '').split(',').map(function(s){ return s.trim(); }).filter(Boolean).slice(0, 6);
+        var skillHtml = skills.map(function(s){
+            var hit = matchedSkillsBoosted.length && matchedSkillsBoosted.some(function(t){ return s.toLowerCase().indexOf(t) !== -1; });
+            return '<span class="cand-skill ' + (hit ? 'match' : '') + '">' + s + '</span>';
+        }).join('');
+
+        var jdBanner = c.tagged_jd ? (
+            '<div class="cand-jd-banner">' +
+              '<span class="jd-name"><i class="fas fa-briefcase me-1"></i>' + c.tagged_jd + '</span>' +
+              '<span class="cand-jd-score ' + scoreClass(c.match_score) + '">' + c.match_score + '/100</span>' +
+            '</div>'
+        ) : '';
+
+        html += (
+            '<div class="cand-card">' +
+              '<div class="cand-top">' +
+                '<div class="cand-avatar">' + initials + '</div>' +
+                '<div class="cand-info">' +
+                  '<h6 class="cand-name">' + (c.name || 'Unknown') + '</h6>' +
+                  '<div class="cand-role">' + (c.job_role || '—') + '</div>' +
+                '</div>' +
+                '<span class="cand-exp-badge">' + (c.experience || 0) + 'y</span>' +
+              '</div>' +
+              '<div class="cand-meta">' +
+                (c.company ? '<span><i class="fas fa-building"></i>' + c.company + '</span>' : '') +
+                (c.email   ? '<span><i class="fas fa-envelope"></i>' + c.email + '</span>'   : '') +
+              '</div>' +
+              '<div>' + (c.status ? '<span class="cand-status ' + statusClass(c.status) + '">' + c.status + '</span>' : '') + '</div>' +
+              jdBanner +
+              '<div class="cand-skills">' + (skillHtml || '<span class="text-muted small">No skills listed</span>') + '</div>' +
+              '<div class="cand-actions">' +
+                '<a href="/download_resume/' + (c.filename || '') + '" class="btn btn-sm btn-outline-primary"><i class="fas fa-download me-1"></i>Resume</a>' +
+                (c.tagged_jd_id ? '<a href="/jds/' + c.tagged_jd_id + '" class="btn btn-sm btn-outline-secondary"><i class="fas fa-briefcase me-1"></i>View JD</a>' : '') +
+              '</div>' +
+            '</div>'
+        );
+    });
+    $g.html(html);
+}
+</script>
+{% endblock %}

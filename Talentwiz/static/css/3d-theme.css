@@ -1,0 +1,276 @@
+/* =====================================================================
+   Agent2hire — Shared 3D theme (glass + animated gradient + utilities)
+   Used across auth pages (with WebGL) and content pages (CSS-only).
+   ===================================================================== */
+
+/* Prevent horizontal shift when scrollbar appears/disappears (Chrome/Edge 94+) */
+html { scrollbar-gutter: stable; }
+
+:root {
+  --a2h-bg:          #05070d;
+  --a2h-surface:     rgba(15, 23, 42, 0.55);
+  --a2h-surface-lt:  rgba(255, 255, 255, 0.85);
+  --a2h-ink:         #e2e8f0;
+  --a2h-ink-dark:    #0f172a;
+  --a2h-muted:       #94a3b8;
+  --a2h-line:        rgba(148, 163, 184, 0.18);
+  --a2h-line-lt:     rgba(15, 23, 42, 0.08);
+  --a2h-accent:      #818cf8;
+  --a2h-accent-h:    #a5b4fc;
+  --a2h-accent-soft: rgba(129, 140, 248, 0.15);
+  --a2h-grad:        linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+  --a2h-grad-text:   linear-gradient(135deg, #f8fafc 0%, #c7d2fe 50%, #f0abfc 100%);
+  --a2h-glow:        0 10px 30px rgba(99, 102, 241, 0.35);
+}
+
+/* ---- Animated gradient blob backdrop (no WebGL, GPU-cheap) ---- */
+.a2h-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 700px at 15% 20%, rgba(79, 70, 229, 0.22), transparent 60%),
+    radial-gradient(900px 600px at 85% 85%, rgba(236, 72, 153, 0.14), transparent 60%),
+    linear-gradient(180deg, #05070d 0%, #0b1020 100%);
+}
+
+.a2h-backdrop::before,
+.a2h-backdrop::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.a2h-backdrop::before {
+  width: 520px;
+  height: 520px;
+  left: -120px;
+  top: -120px;
+  background: radial-gradient(circle, #6366f1 0%, transparent 70%);
+  animation: a2hFloat1 18s ease-in-out infinite;
+}
+.a2h-backdrop::after {
+  width: 620px;
+  height: 620px;
+  right: -160px;
+  bottom: -160px;
+  background: radial-gradient(circle, #ec4899 0%, transparent 70%);
+  animation: a2hFloat2 22s ease-in-out infinite;
+}
+
+@keyframes a2hFloat1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%      { transform: translate(80px, 60px) scale(1.08); }
+}
+@keyframes a2hFloat2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%      { transform: translate(-100px, -70px) scale(1.12); }
+}
+
+/* Subtle grid overlay for depth */
+.a2h-backdrop-grid {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(148,163,184,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148,163,184,0.05) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 80%);
+}
+
+/* WebGL canvas (when used) */
+.a2h-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+}
+
+/* Scene tint overlay (sits above canvas, below content) */
+.a2h-scene-tint {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(1100px 700px at 15% 20%, rgba(79, 70, 229, 0.18), transparent 60%),
+    radial-gradient(900px 600px at 85% 85%, rgba(236, 72, 153, 0.10), transparent 60%),
+    linear-gradient(180deg, rgba(5, 7, 13, 0.35) 0%, rgba(5, 7, 13, 0.72) 100%);
+}
+
+/* All page content should sit above the backdrop */
+.a2h-page { position: relative; z-index: 2; }
+
+/* Viewport helpers — use dvh where supported (Chrome/Edge 108+) to avoid
+   100vh bugs caused by mobile URL bar + desktop scrollbar width. */
+.a2h-vh-min { min-height: 100vh; min-height: 100dvh; }
+.a2h-vh-fill { min-height: 100vh; min-height: 100dvh; height: auto; }
+
+/* Auth shell: two-column grid that always fills the viewport height
+   but scrolls if content overflows (short windows on laptops). */
+.a2h-auth-shell {
+  position: relative; z-index: 2;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+@media (max-width: 960px) {
+  .a2h-auth-shell { grid-template-columns: 1fr; }
+}
+
+/* ---- Glass card ---- */
+.a2h-glass {
+  background: var(--a2h-surface);
+  border: 1px solid var(--a2h-line);
+  border-radius: 20px;
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset,
+    0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  color: var(--a2h-ink);
+  position: relative;
+}
+.a2h-glass::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, rgba(129,140,248,0.55), rgba(236,72,153,0.15) 40%, transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+          mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Lighter glass variant (for content-heavy pages that keep light UI) */
+.a2h-glass-lt {
+  background: var(--a2h-surface-lt);
+  border: 1px solid var(--a2h-line-lt);
+  border-radius: 18px;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18),
+              0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+  color: var(--a2h-ink-dark);
+}
+
+/* ---- Gradient text ---- */
+.a2h-grad-text {
+  background: var(--a2h-grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---- Primary gradient button ---- */
+.a2h-btn {
+  background: var(--a2h-grad);
+  background-size: 200% 200%;
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  transition: transform .12s ease, box-shadow .2s ease, background-position .4s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: var(--a2h-glow),
+              inset 0 1px 0 rgba(255,255,255,0.18);
+  cursor: pointer;
+}
+.a2h-btn:hover {
+  background-position: 100% 0%;
+  box-shadow: 0 14px 40px rgba(139, 92, 246, 0.5),
+              inset 0 1px 0 rgba(255,255,255,0.25);
+  transform: translateY(-1px);
+  color: #fff;
+}
+.a2h-btn:active { transform: translateY(1px); }
+.a2h-btn:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+
+/* ---- Fade-up entrance ---- */
+.a2h-fade { opacity: 0; transform: translateY(12px); animation: a2hFadeUp .7s ease-out forwards; }
+.a2h-fade.d1 { animation-delay: .05s; }
+.a2h-fade.d2 { animation-delay: .15s; }
+.a2h-fade.d3 { animation-delay: .25s; }
+.a2h-fade.d4 { animation-delay: .35s; }
+@keyframes a2hFadeUp { to { opacity: 1; transform: translateY(0); } }
+
+/* ---- Mouse-tilt card ---- */
+.a2h-tilt {
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease-out;
+  will-change: transform;
+}
+
+/* ---- Content-page overlay mode ----
+   Light-theme pages keep their existing layout; we inject two fixed-position
+   floating gradient orbs and a faint grid. Everything sits at z-index: 0
+   behind existing content. Pages only need:
+     <div class="a2h-decor"></div>
+   right after <body>.  No body class changes required. */
+.a2h-decor {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.a2h-decor::before,
+.a2h-decor::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.35;
+  will-change: transform;
+}
+.a2h-decor::before {
+  width: 460px; height: 460px;
+  left: -140px; top: -140px;
+  background: radial-gradient(circle, #6366f1 0%, transparent 70%);
+  animation: a2hFloat1 20s ease-in-out infinite;
+}
+.a2h-decor::after {
+  width: 560px; height: 560px;
+  right: -180px; bottom: -180px;
+  background: radial-gradient(circle, #ec4899 0%, transparent 70%);
+  animation: a2hFloat2 24s ease-in-out infinite;
+}
+
+/* A third center orb for larger viewports */
+.a2h-decor .a2h-orb-3 {
+  position: absolute;
+  width: 320px; height: 320px;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #8b5cf6 0%, transparent 70%);
+  filter: blur(100px);
+  opacity: 0.22;
+  animation: a2hFloat1 26s ease-in-out infinite reverse;
+}
+
+body.a2h-dim-bg { background: transparent !important; }
+
+/* ---- Reduced motion ---- */
+@media (prefers-reduced-motion: reduce) {
+  .a2h-backdrop::before,
+  .a2h-backdrop::after { animation: none; }
+  .a2h-fade { opacity: 1; transform: none; animation: none; }
+}

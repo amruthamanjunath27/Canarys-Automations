@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Validation Settings - ATS</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-8 mx-auto">
+                <div class="card">
+                    <div class="card-header">
+                        <h4><i class="fas fa-cog"></i> Resume Validation Settings</h4>
+                    </div>
+                    <div class="card-body">
+                        <!-- Validation Mode Selection -->
+                        <div class="mb-4">
+                            <h5>Validation Mode</h5>
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-outline-success" onclick="setValidationMode('strict')">
+                                    <i class="fas fa-shield-alt"></i> Strict
+                                </button>
+                                <button type="button" class="btn btn-outline-warning" onclick="setValidationMode('lenient')">
+                                    <i class="fas fa-hand-paper"></i> Lenient
+                                </button>
+                            </div>
+                            <small class="form-text text-muted">
+                                Strict: Requires email, phone, and strict validation. Lenient: More flexible validation.
+                            </small>
+                        </div>
+
+                        <!-- Current Settings Display -->
+                        <div class="mb-4">
+                            <h5>Current Settings</h5>
+                            <div id="currentSettings" class="alert alert-info">
+                                Loading settings...
+                            </div>
+                        </div>
+
+                        <!-- Resume Validation Tester -->
+                        <div class="mb-4">
+                            <h5>Test Resume Validation</h5>
+                            <form id="validationTestForm">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">Name</label>
+                                            <input type="text" class="form-control" id="testName" placeholder="John Doe">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Email</label>
+                                            <input type="email" class="form-control" id="testEmail" placeholder="john@example.com">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Phone</label>
+                                            <input type="text" class="form-control" id="testPhone" placeholder="+91 9876543210">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label class="form-label">Skills</label>
+                                            <input type="text" class="form-control" id="testSkills" placeholder="Python, Java, AWS">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Experience (years)</label>
+                                            <input type="number" class="form-control" id="testExperience" placeholder="5">
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Job Role</label>
+                                            <input type="text" class="form-control" id="testJobRole" placeholder="Software Engineer">
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-primary" onclick="testValidation()">
+                                    <i class="fas fa-check-circle"></i> Test Validation
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Validation Results -->
+                        <div id="validationResults" class="mb-4" style="display: none;">
+                            <h5>Validation Results</h5>
+                            <div id="validationOutput"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Load current settings on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCurrentSettings();
+        });
+
+        function loadCurrentSettings() {
+            fetch('/api/validation_settings')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displaySettings(data.settings);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading settings:', error);
+                    document.getElementById('currentSettings').innerHTML = 
+                        '<span class="text-danger">Error loading settings</span>';
+                });
+        }
+
+        function displaySettings(settings) {
+            const settingsDiv = document.getElementById('currentSettings');
+            let html = '<div class="row">';
+            
+            for (const [key, value] of Object.entries(settings)) {
+                const displayKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                const valueClass = value === true ? 'text-success' : value === false ? 'text-danger' : 'text-info';
+                html += `
+                    <div class="col-md-6 mb-2">
+                        <strong>${displayKey}:</strong> 
+                        <span class="${valueClass}">${value}</span>
+                    </div>
+                `;
+            }
+            
+            html += '</div>';
+            settingsDiv.innerHTML = html;
+        }
+
+        function setValidationMode(mode) {
+            fetch('/api/validation_settings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ mode: mode })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert(data.message);
+                    displaySettings(data.settings);
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error updating settings');
+            });
+        }
+
+        function testValidation() {
+            const testData = {
+                name: document.getElementById('testName').value,
+                email: document.getElementById('testEmail').value,
+                phone: document.getElementById('testPhone').value,
+                skills: document.getElementById('testSkills').value,
+                experience: parseInt(document.getElementById('testExperience').value) || null,
+                job_role: document.getElementById('testJobRole').value
+            };
+
+            fetch('/api/validate_resume', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(testData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displayValidationResults(data.validation_result, data.summary);
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error testing validation');
+            });
+        }
+
+        function displayValidationResults(result, summary) {
+            const resultsDiv = document.getElementById('validationResults');
+            const outputDiv = document.getElementById('validationOutput');
+            
+            let html = `
+                <div class="alert ${result.is_valid ? 'alert-success' : 'alert-danger'}">
+                    <h6>${summary}</h6>
+                </div>
+            `;
+
+            if (result.errors && result.errors.length > 0) {
+                html += '<div class="alert alert-danger"><h6>Errors:</h6><ul>';
+                result.errors.forEach(error => {
+                    html += `<li>${error}</li>`;
+                });
+                html += '</ul></div>';
+            }
+
+            if (result.warnings && result.warnings.length > 0) {
+                html += '<div class="alert alert-warning"><h6>Warnings:</h6><ul>';
+                result.warnings.forEach(warning => {
+                    html += `<li>${warning}</li>`;
+                });
+                html += '</ul></div>';
+            }
+
+            if (result.duplicate_info && result.duplicate_info.found) {
+                const alertClass = result.duplicate_info.exact_match ? 'alert-danger' : 'alert-warning';
+                html += `<div class="alert ${alertClass}">
+                    <h6>Duplicate Check:</h6>
+                    <p>${result.duplicate_info.message}</p>
+                </div>`;
+            }
+
+            outputDiv.innerHTML = html;
+            resultsDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>

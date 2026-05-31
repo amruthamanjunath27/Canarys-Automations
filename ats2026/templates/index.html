@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}AI-Powered ATS - Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="hero-section text-center mb-5">
+    <div class="hero-badge mb-3"><i class="fas fa-bolt me-2"></i>AI-Powered Recruitment</div>
+    <h1 class="hero-title mb-3">Welcome <span class="gradient-text">back</span></h1>
+    <p class="lead text-muted mx-auto" style="max-width:640px;">
+        Smart resume parsing, automatic JD matching, and powerful candidate insights — all in one place.
+    </p>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4 col-md-6">
+        <a href="{{ url_for('upload_page') }}" class="text-decoration-none">
+            <div class="card h-100 shadow-sm border-0 hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="icon-circle icon-indigo mx-auto"><i class="fas fa-cloud-upload-alt"></i></div>
+                    <h4 class="card-title mb-3">Upload Resume</h4>
+                    <p class="card-text text-muted">Upload candidate resumes with company and status information. AI-powered parsing extracts key details automatically.</p>
+                    <div class="mt-auto">
+                        <span class="btn btn-outline-primary">Get Started <i class="fas fa-arrow-right ms-1"></i></span>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    
+    <div class="col-lg-4 col-md-6">
+        <a href="{{ url_for('candidates_page') }}" class="text-decoration-none">
+            <div class="card h-100 shadow-sm border-0 hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="icon-circle icon-emerald mx-auto"><i class="fas fa-users"></i></div>
+                    <h4 class="card-title mb-3">View All Candidates</h4>
+                    <p class="card-text text-muted">Browse and manage all uploaded candidate profiles. View detailed information and download resumes.</p>
+                    <div class="mt-auto">
+                        <span class="btn btn-outline-success">Browse Candidates <i class="fas fa-arrow-right ms-1"></i></span>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    
+    <div class="col-lg-4 col-md-6">
+        <a href="{{ url_for('search_page') }}" class="text-decoration-none">
+            <div class="card h-100 shadow-sm border-0 hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="icon-circle icon-cyan mx-auto"><i class="fas fa-search"></i></div>
+                    <h4 class="card-title mb-3">Search Candidates</h4>
+                    <p class="card-text text-muted">Advanced search by skills, experience, and job roles. Filter candidates based on specific criteria.</p>
+                    <div class="mt-auto">
+                        <span class="btn btn-outline-info">Start Searching <i class="fas fa-arrow-right ms-1"></i></span>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    
+    <div class="col-lg-4 col-md-6">
+        <a href="{{ url_for('chat_page') }}" class="text-decoration-none">
+            <div class="card h-100 shadow-sm border-0 hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="icon-circle icon-amber mx-auto"><i class="fas fa-comments"></i></div>
+                    <h4 class="card-title mb-3">AI Chat Assistant</h4>
+                    <p class="card-text text-muted">Natural language queries to find candidates. Ask questions like "Find Python developers with 5+ years experience".</p>
+                    <div class="mt-auto">
+                        <span class="btn btn-outline-warning">Start Chatting <i class="fas fa-arrow-right ms-1"></i></span>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    
+    <div class="col-lg-4 col-md-6">
+        <a href="{{ url_for('dashboard_page') }}" class="text-decoration-none">
+            <div class="card h-100 shadow-sm border-0 hover-card">
+                <div class="card-body text-center p-4">
+                    <div class="icon-circle icon-rose mx-auto"><i class="fas fa-chart-bar"></i></div>
+                    <h4 class="card-title mb-3">HR Dashboard</h4>
+                    <p class="card-text text-muted">Weekly stats and Excel export for HR performance. Track recruitment metrics and generate reports.</p>
+                    <div class="mt-auto">
+                        <span class="btn btn-outline-danger">View Dashboard <i class="fas fa-arrow-right ms-1"></i></span>
+                    </div>
+                </div>
+            </div>
+        </a>
+    </div>
+    
+    <div class="col-lg-4 col-md-6">
+        <div class="card h-100 shadow-sm border-0 bg-light">
+            <div class="card-body text-center p-4">
+                <div class="icon-circle icon-violet mx-auto"><i class="fas fa-chart-pie"></i></div>
+                <h4 class="card-title mb-3">Quick Stats</h4>
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="border-end">
+                            <h5 class="text-primary mb-1" id="totalCandidates">-</h5>
+                            <small class="text-muted">Total Candidates</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <h5 class="text-success mb-1" id="recentUploads">-</h5>
+                        <small class="text-muted">This Week</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions Section -->
+<div class="row mt-5">
+    <div class="col-12">
+        <div class="card border-0 bg-primary text-white">
+            <div class="card-body text-center py-4">
+                <h3 class="mb-3"><i class="fas fa-rocket me-2"></i>Ready to Get Started?</h3>
+                <p class="mb-4">Upload your first resume or explore existing candidates to see the power of AI-driven recruitment.</p>
+                <div class="d-flex gap-3 justify-content-center flex-wrap">
+                    <a href="{{ url_for('upload_page') }}" class="btn btn-light btn-lg">
+                        <i class="fas fa-upload me-2"></i>Upload Resume
+                    </a>
+                    <a href="{{ url_for('chat_page') }}" class="btn btn-outline-light btn-lg">
+                        <i class="fas fa-comments me-2"></i>Try AI Chat
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.hero-section { padding: 2rem 0 1rem; }
+.hero-badge {
+    display: inline-block;
+    padding: .5rem 1.1rem;
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    border-radius: 30px;
+    font-size: .82rem;
+    font-weight: 600;
+    border: 1px solid #e0e7ff;
+}
+.hero-title { font-size: 3rem; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
+.gradient-text {
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+.hover-card { cursor: pointer; }
+.hover-card .card-body { display: flex; flex-direction: column; }
+.icon-circle {
+    width: 64px; height: 64px; border-radius: 16px;
+    display: inline-flex; align-items: center; justify-content: center;
+    margin-bottom: 1rem; font-size: 1.6rem;
+}
+.icon-indigo { background: #eef2ff; color: #4f46e5; }
+.icon-cyan   { background: #ecfeff; color: #0891b2; }
+.icon-emerald{ background: #ecfdf5; color: #059669; }
+.icon-amber  { background: #fffbeb; color: #d97706; }
+.icon-rose   { background: #fef2f2; color: #e11d48; }
+.icon-violet { background: #f5f3ff; color: #7c3aed; }
+@media (max-width: 768px) { .hero-title { font-size: 2.1rem; } }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    loadQuickStats();
+});
+
+function loadQuickStats() {
+    // Load total candidates count
+    $.get('/api/candidates')
+        .done(function(response) {
+            if (response.success) {
+                $('#totalCandidates').text(response.candidates.length);
+                
+                // Calculate recent uploads (this week)
+                const oneWeekAgo = new Date();
+                oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+                
+                const recentCount = response.candidates.filter(candidate => {
+                    const uploadDate = new Date(candidate.uploaded_at);
+                    return uploadDate >= oneWeekAgo;
+                }).length;
+                
+                $('#recentUploads').text(recentCount);
+            }
+        })
+        .fail(function() {
+            $('#totalCandidates').text('0');
+            $('#recentUploads').text('0');
+        });
+}
+</script>
+{% endblock %}

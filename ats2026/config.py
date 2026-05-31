@@ -1,0 +1,43 @@
+import os
+from dotenv import load_dotenv
+load_dotenv()
+
+# Azure Form Recognizer Configuration
+AZURE_FORM_RECOGNIZER_ENDPOINT = os.getenv("AZURE_FORM_RECOGNIZER_ENDPOINT")
+AZURE_FORM_RECOGNIZER_KEY = os.getenv("AZURE_FORM_RECOGNIZER_KEY")
+
+# Legacy variables for backward compatibility
+AZURE_ENDPOINT = AZURE_FORM_RECOGNIZER_ENDPOINT
+AZURE_KEY = AZURE_FORM_RECOGNIZER_KEY
+
+# Azure Blob Storage Configuration
+AZURE_STORAGE_CONNECTION_STRING = os.getenv("AZURE_STORAGE_CONNECTION_STRING")
+AZURE_STORAGE_CONTAINER_NAME = os.getenv("AZURE_STORAGE_CONTAINER_NAME", "resumes")
+
+# OpenAI / Azure OpenAI Configuration
+# Support both regular OpenAI and Azure OpenAI environment variable names.
+AZURE_OPENAI_API_KEY = os.getenv("AZURE_OPENAI_API_KEY")
+AZURE_OPENAI_API_BASE = os.getenv("AZURE_OPENAI_API_BASE")
+AZURE_OPENAI_API_VERSION = os.getenv("AZURE_OPENAI_API_VERSION")
+AZURE_OPENAI_DEPLOYMENT_NAME = os.getenv("AZURE_OPENAI_DEPLOYMENT_NAME")
+
+# Backwards-compatible OPENAI_* variables
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL")
+
+# Determine which provider to use. Prefer Azure OpenAI vars if present.
+if AZURE_OPENAI_API_KEY and AZURE_OPENAI_API_BASE and AZURE_OPENAI_DEPLOYMENT_NAME:
+	OPENAI_API_KEY = AZURE_OPENAI_API_KEY
+	OPENAI_MODEL = AZURE_OPENAI_DEPLOYMENT_NAME
+	OPENAI_API_TYPE = 'azure'
+	OPENAI_API_BASE = AZURE_OPENAI_API_BASE
+	OPENAI_API_VERSION = AZURE_OPENAI_API_VERSION or '2023-05-15'
+else:
+	# Default to non-Azure OpenAI
+	OPENAI_API_TYPE = 'openai'
+	OPENAI_API_BASE = None
+	OPENAI_API_VERSION = None
+
+# Final safe defaults
+OPENAI_MODEL = OPENAI_MODEL or 'gpt-4'
+OPENAI_API_KEY = OPENAI_API_KEY or ''

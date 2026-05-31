@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Create Account — Agent2hire</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/3d-theme.css') }}">
+
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--a2h-ink);
+      background: var(--a2h-bg);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .reg-shell {
+      position: relative; z-index: 2;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 48px 24px;
+      perspective: 1400px;
+    }
+    @media (max-height: 820px) {
+      .reg-shell { padding: 28px 20px; align-items: flex-start; }
+      .reg-card { padding: 32px 30px 26px; }
+      .brand-logo { width: 160px; height: 160px; margin-bottom: 0.85rem; }
+      .brand-logo img { width: 120px; height: 120px; }
+    }
+
+    .reg-card {
+      width: 100%; max-width: 480px;
+      padding: 42px 38px 32px;
+    }
+
+    .brand-logo {
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      background: var(--a2h-grad);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 1.25rem;
+      box-shadow: 0 14px 40px rgba(99, 102, 241, 0.45),
+                  inset 0 0 0 2px rgba(255,255,255,0.25);
+      position: relative; overflow: hidden;
+      animation: floatMark 6s ease-in-out infinite;
+    }
+    .brand-logo::before {
+      content: ""; position: absolute;
+      top: -50%; left: -50%; width: 200%; height: 200%;
+      background: linear-gradient(45deg, transparent, rgba(255,255,255,0.2), transparent);
+      animation: shimmer 3s ease-in-out infinite;
+    }
+    .brand-logo img { width: 160px; height: 160px; object-fit: contain; position: relative; z-index: 1; }
+    @keyframes shimmer { 0%{transform:translateX(-100%) translateY(-100%) rotate(45deg);} 100%{transform:translateX(100%) translateY(100%) rotate(45deg);} }
+    @keyframes floatMark {
+      0%, 100% { transform: translateY(0) rotateY(0deg); }
+      50%      { transform: translateY(-4px) rotateY(12deg); }
+    }
+
+    .reg-card h3 {
+      font-size: 1.65rem; font-weight: 700; letter-spacing: -0.02em;
+      color: #f8fafc; margin: 0 0 6px; text-align: center;
+    }
+    .reg-card .subtitle {
+      color: var(--a2h-muted);
+      text-align: center;
+      margin: 0 0 26px;
+      font-size: 0.95rem;
+    }
+
+    .form-label {
+      font-weight: 500; color: #cbd5e1;
+      font-size: 0.84rem; margin-bottom: 6px; letter-spacing: 0.01em;
+    }
+    .form-label i { color: var(--a2h-accent-h); margin-right: 4px; }
+
+    .form-control {
+      border: 1px solid var(--a2h-line);
+      border-radius: 12px;
+      padding: 0.8rem 0.95rem;
+      font-size: 0.95rem;
+      color: #f1f5f9;
+      background: rgba(15, 23, 42, 0.55);
+      transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .form-control::placeholder { color: #64748b; }
+    .form-control:focus {
+      border-color: var(--a2h-accent);
+      background: rgba(15, 23, 42, 0.75);
+      box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.22), 0 0 20px rgba(129, 140, 248, 0.18);
+      outline: none;
+      color: #f8fafc;
+    }
+
+    .btn-back {
+      width: 100%;
+      background: transparent;
+      border: 1px solid var(--a2h-line);
+      border-radius: 12px;
+      padding: 0.7rem 1rem;
+      color: #cbd5e1;
+      font-weight: 500;
+      font-size: 0.9rem;
+      margin-top: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background .18s ease, border-color .18s ease, color .18s ease;
+    }
+    .btn-back:hover {
+      background: rgba(129, 140, 248, 0.08);
+      border-color: rgba(129, 140, 248, 0.35);
+      color: #f8fafc;
+    }
+
+    .alert {
+      border-radius: 12px; border: 1px solid transparent;
+      backdrop-filter: blur(10px);
+      font-size: 0.88rem;
+    }
+    .alert-danger  { background: rgba(153, 27, 27, 0.25); color: #fecaca; border-color: rgba(248, 113, 113, 0.4); }
+    .alert-success { background: rgba(6, 95, 70, 0.25); color: #a7f3d0; border-color: rgba(52, 211, 153, 0.4); }
+    .alert .btn-close { filter: invert(1) opacity(0.7); }
+
+    .reg-footer {
+      margin-top: 24px;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--a2h-muted);
+    }
+    .reg-footer .copy { display: block; margin-top: 6px; font-size: 0.7rem; color: #475569; }
+
+    @media (max-width: 600px) {
+      .reg-card { padding: 32px 24px 24px; }
+      .brand-logo { width: 160px; height: 160px; }
+      .brand-logo img { width: 120px; height: 120px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas class="a2h-canvas" data-a2h-scene="auth"></canvas>
+  <div class="a2h-scene-tint"></div>
+
+  <div class="reg-shell a2h-page">
+    <div class="reg-card a2h-glass a2h-tilt a2h-fade d2">
+      <div class="brand-logo">
+        <img src="{{ url_for('static', filename='logo.png') }}" alt="Agent2hire" />
+      </div>
+      <h3 class="a2h-grad-text">Create your account</h3>
+      <p class="subtitle">Join Agent2hire and start shortlisting smarter.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' }} alert-dismissible fade show" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('register') }}" id="registerForm">
+        <div class="mb-3">
+          <label for="name" class="form-label"><i class="bi bi-person"></i>Full Name</label>
+          <input type="text" name="name" id="name" class="form-control" placeholder="Your full name" required />
+        </div>
+
+        <div class="mb-3">
+          <label for="email" class="form-label"><i class="bi bi-envelope"></i>Work email</label>
+          <input type="email" name="email" id="email" class="form-control" placeholder="you@company.com" required />
+        </div>
+
+        <div class="mb-3">
+          <label for="password" class="form-label"><i class="bi bi-lock"></i>Password</label>
+          <input type="password" name="password" id="password" class="form-control" placeholder="Create a strong password" required />
+        </div>
+
+        <div class="mb-4">
+          <label for="confirm_password" class="form-label"><i class="bi bi-lock-fill"></i>Confirm password</label>
+          <input type="password" name="confirm_password" id="confirm_password" class="form-control" placeholder="Re-enter your password" required />
+        </div>
+
+        <button type="submit" class="a2h-btn w-100" id="regBtn">
+          <i class="bi bi-person-check"></i> Create account
+        </button>
+
+        <button type="button" class="btn-back" onclick="window.location.href='{{ url_for('login') }}'">
+          <i class="bi bi-arrow-left"></i> Back to sign in
+        </button>
+      </form>
+
+      <div class="reg-footer">
+        <i class="bi bi-shield-check me-1"></i> Secured by HourlyRecruit &middot; TLS encrypted
+        <span class="copy">&copy; 2026 eCanarys. All rights reserved.</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/3d-background.js') }}" defer></script>
+  <script>
+    document.getElementById('registerForm').addEventListener('submit', function () {
+      var btn = document.getElementById('regBtn');
+      btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Creating account…';
+      btn.disabled = true;
+    });
+  </script>
+</body>
+</html>
